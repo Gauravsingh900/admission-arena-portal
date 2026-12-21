@@ -36,6 +36,7 @@ function layout({ title, desc, path = '/', body, schema = '' }) {
   return `<!DOCTYPE html>
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="google-site-verification" content="tB8a-nLxkwwIsQ1CwKBG836CgRhJQh5qeDGIXL_ncW0" />
 <title>${esc(title)} | Admission Arena</title>
 <meta name="description" content="${esc(desc)}">
 <link rel="canonical" href="https://admission-arena-portal-production.up.railway.app${esc(path)}">
