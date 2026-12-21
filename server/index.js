@@ -3,7 +3,7 @@ const path = require('path');
 const crypto = require('crypto');
 require('./materialize-images');
 const { db } = require('./db');
-const { layout, crumbs, examCard, collegeCard, faqBlock, faqSchema, ctaBand, esc, waBtn, statusBadge } = require('./views');
+const { layout, crumbs, examCard, collegeCard, faqBlock, faqSchema, ctaBand, esc, waBtn, statusBadge, searchForm, socialLinks } = require('./views');
 const { examFaqs, collegeFaqs, siteFaqs } = require('../data/faqs');
 
 const app = express();
@@ -24,7 +24,7 @@ const CATEGORIES = [
 ];
 const allExams = () => db.prepare('SELECT * FROM exams ORDER BY featured DESC, name').all();
 const allColleges = () => db.prepare('SELECT * FROM colleges ORDER BY featured DESC, name').all();
-const cseRank = slug => db.prepare("SELECT closing_rank FROM cutoffs WHERE college_slug=? AND branch='CSE'").get(slug)?.closing_rank;
+const cseRank = slug => db.prepare("SELECT * FROM cutoffs WHERE college_slug=? AND branch LIKE 'CSE%' ORDER BY closing_rank LIMIT 1").get(slug) || db.prepare('SELECT * FROM cutoffs WHERE college_slug=? ORDER BY closing_rank LIMIT 1').get(slug);
 const parseDates = e => { try { return JSON.parse(e.dates || '[]'); } catch { return []; } };
 
 // ---------- WhatsApp click tracking ----------
@@ -32,6 +32,17 @@ app.get('/wa', (req, res) => {
   db.prepare('INSERT INTO wa_clicks (context,page) VALUES (?,?)').run(String(req.query.ctx || 'site'), req.get('referer') || '');
   const msg = encodeURIComponent(req.query.msg || 'Hello Admission Arena, I need admission guidance.');
   res.redirect(`https://wa.me/918240227815?text=${msg}`);
+});
+app.get('/api/search', (req, res) => {
+  const q = String(req.query.q || '').trim().toLowerCase();
+  if (q.length < 2) return res.json({ results: [] });
+  const score = name => name.toLowerCase().startsWith(q) ? 0 : name.toLowerCase().includes(q) ? 1 : 2;
+  const exams = allExams().filter(e => `${e.name} ${e.category} ${e.course}`.toLowerCase().includes(q))
+    .map(e => ({ name: e.name, sub: e.category + ' exam', type: 'Exam', url: `/exams/${e.slug}`, s: score(e.name) }));
+  const colleges = allColleges().filter(c => `${c.name} ${c.city} ${c.state}`.toLowerCase().includes(q))
+    .map(c => ({ name: c.name, sub: `${c.city}, ${c.state}`, type: 'College', url: `/colleges/${c.slug}`, s: score(c.name) }));
+  const results = [...exams, ...colleges].sort((a, b) => a.s - b.s || a.name.localeCompare(b.name)).slice(0, 8);
+  res.json({ results });
 });
 app.get('/api/health', (req, res) => res.json({ ok: true, service: 'admission-arena-portal' }));
 
@@ -41,16 +52,16 @@ app.get('/', (req, res) => {
   const upcoming = exams.filter(e => parseDates(e).length).slice(0, 6);
   const featured = exams.filter(e => e.featured).slice(0, 6);
   const updates = db.prepare('SELECT * FROM updates ORDER BY published DESC, id DESC LIMIT 6').all();
-  const colleges = allColleges().filter(c => c.featured).slice(0, 6);
+  const colleges = allColleges().filter(c => c.state === 'West Bengal' && c.featured).slice(0, 6);
+  const famousSlugs = ['kiit-bhubaneswar','vit-vellore','srm-ist','bits-pilani','manipal','nit-trichy'];
+  const famous = famousSlugs.map(slug => allColleges().find(c => c.slug === slug)).filter(Boolean);
   const body = `
   <section class="hero"><div class="wrap"><div class="hero-grid"><div>
     <p class="kicker" style="color:#fdba74">Admission Arena</p>
     <h1>Every Entrance Exam. Every Important Update. <span class="hl">One Platform.</span></h1>
     <p class="sub">Discover examination dates, application forms, eligibility, syllabus, results, counselling updates and college admission information.</p>
-    <form class="searchbar" action="/search" method="get">
-      <input name="q" type="text" placeholder="Search JEE, WBJEE, NEET, CUET, CAT or any examination..." aria-label="Search examinations">
-      <button class="btn" type="submit">Search</button>
-    </form>
+    ${searchForm('searchbar', 'Search JEE, WBJEE, NEET, KIIT, VIT or any exam / college...')}
+    <p class="meta" style="color:#aebfe0;margin-top:10px">Popular: <a href="/exams/wbjee" style="color:#fff">WBJEE</a> • <a href="/exams/jee-main" style="color:#fff">JEE Main</a> • <a href="/exams/neet-ug" style="color:#fff">NEET</a> • <a href="/colleges/kiit-bhubaneswar" style="color:#fff">KIIT</a> • <a href="/colleges/vit-vellore" style="color:#fff">VIT</a> • <a href="/predictor?exam=jee-main" style="color:#fff">JEE Predictor</a></p>
     <div class="hero-cta">
       <a class="btn" href="/exams">Explore Examinations</a>
       <a class="btn ghost" href="/colleges">Find Your College</a>
@@ -58,7 +69,7 @@ app.get('/', (req, res) => {
     </div>
     <div class="hero-stats">
       <div><b>${exams.length}+</b><span>Examination pages</span></div>
-      <div><b>${allColleges().length}</b><span>WB colleges listed</span></div>
+      <div><b>${allColleges().length}</b><span>Colleges listed</span></div>
       <div><b>2026</b><span>Verified WBJEE cutoffs</span></div>
       <div><b>Free</b><span>WhatsApp guidance</span></div>
     </div>
@@ -98,7 +109,14 @@ app.get('/', (req, res) => {
     <div class="grid c3">${colleges.map(c => collegeCard(c, cseRank(c.slug))).join('')}</div>
   </div></section>
 
-  <section class="block"><div class="wrap">
+  ${famous.length ? `<section class="block"><div class="wrap">
+    <div class="sec-head"><div><p class="kicker">All India</p><h2>Famous Colleges in India</h2>
+    <p>KIIT, VIT, SRM, BITS, Manipal, NITs and IITs — admission routes, fees and cutoffs.</p></div>
+    <a class="btn ghost small" href="/colleges">All Colleges →</a></div>
+    <div class="grid c3">${famous.map(c => collegeCard(c, cseRank(c.slug))).join('')}</div>
+  </div></section>` : ''}
+
+  <section class="block alt"><div class="wrap">
     <div class="sec-head"><div><p class="kicker">Stay Updated</p><h2>Latest Education Updates</h2></div></div>
     <div class="grid c2">${updates.map(u => `<article class="card">
       <div class="pill-row" style="margin:0"><span class="badge cat">${esc(u.kind)}</span><span class="meta">${esc(u.published)}</span></div>
@@ -110,7 +128,9 @@ app.get('/', (req, res) => {
     <div><p class="kicker">Admission Arena</p><h2 style="font-size:1.8rem;color:var(--navy);margin:8px 0">Need Help With Your Admission Journey?</h2>
     <p style="color:var(--muted)">Choosing a college is not just an admission — it is a future decision. Admission Arena assists students and parents with examination selection, college and branch selection, counselling choice filling, eligibility understanding and complete admission procedures, based on verified data: cutoffs, fees, placements and return on investment.</p>
     <p style="margin-top:18px">${waBtn('home-intro', 'Hello Admission Arena, I visited your website and need guidance regarding college admission.', 'Chat on WhatsApp — 8240227815')}
-    <a class="btn ghost" href="/enquiry">Fill Enquiry Form</a></p></div>
+    <a class="btn ghost" href="/enquiry">Fill Enquiry Form</a></p>
+    <p style="margin-top:18px;font-weight:700;color:var(--navy)">Follow us for daily admission updates:</p>
+    <div style="margin-top:10px">${socialLinks()}</div></div>
     <img src="/img/hero/students3.jpg" alt="Students on a college campus" style="border-radius:20px;height:320px;width:100%;object-fit:cover">
   </div></div></section>`;
   res.send(layout({ title: 'Entrance Exams, Cutoffs, Counselling & College Admissions', path: '/',
@@ -139,8 +159,7 @@ app.get('/search', (req, res) => {
   <section class="block"><div class="wrap">
     <div class="sec-head"><div><h2>Search results ${q ? `for “${esc(req.query.q)}”` : ''}</h2>
     <p>${exams.length} exams • ${colleges.length} colleges • ${faqs.length} answers</p></div></div>
-    <form class="searchbar" action="/search" method="get" style="box-shadow:none;border:1.5px solid var(--line);margin-bottom:28px">
-      <input name="q" value="${esc(req.query.q || '')}" placeholder="Search exams, colleges, questions..."><button class="btn">Search</button></form>
+    <div style="margin-bottom:28px">${searchForm('searchbar', 'Search exams, colleges, questions...')}</div>
     ${exams.length ? `<h3 style="color:var(--navy);margin-bottom:14px">Examinations</h3><div class="grid c3">${exams.slice(0,9).map(examCard).join('')}</div>` : ''}
     ${colleges.length ? `<h3 style="color:var(--navy);margin:28px 0 14px">Colleges</h3><div class="grid c3">${colleges.map(c => collegeCard(c, cseRank(c.slug))).join('')}</div>` : ''}
     ${faqs.length ? `<h3 style="color:var(--navy);margin:28px 0 14px">Answers to student questions</h3>${faqs.map(f =>
@@ -277,7 +296,7 @@ app.get('/calendar', (req, res) => {
 app.get('/west-bengal', (req, res) => {
   const wbExams = ['wbjee','jenpas-ug','anm-gnm','jelet','jeca','polytechnic-jexpo']
     .map(s => db.prepare('SELECT * FROM exams WHERE slug=?').get(s)).filter(Boolean);
-  const colleges = allColleges();
+  const colleges = allColleges().filter(c => c.state === 'West Bengal');
   const body = `${crumbs([['Home','/'],['West Bengal']])}
   <div class="wrap"><div class="page-hero"><div class="wrap">
     <h1>West Bengal Admission Portal</h1>
@@ -300,20 +319,23 @@ app.get('/west-bengal', (req, res) => {
 
 // ---------- Colleges ----------
 app.get('/colleges', (req, res) => {
-  const { q = '', city = '', branch = '' } = req.query;
+  const { q = '', city = '', branch = '', state = '' } = req.query;
   let colleges = allColleges();
   if (q) colleges = colleges.filter(c => c.name.toLowerCase().includes(q.toLowerCase()));
   if (city) colleges = colleges.filter(c => c.city === city);
+  if (state) colleges = colleges.filter(c => c.state === state);
   if (branch) colleges = colleges.filter(c => c.courses.toLowerCase().includes(branch.toLowerCase()));
-  const cities = [...new Set(allColleges().map(c => c.city))];
+  const cities = [...new Set(allColleges().map(c => c.city))].sort();
+  const states = [...new Set(allColleges().map(c => c.state))].sort();
   const body = `${crumbs([['Home','/'],['Colleges']])}
   <div class="wrap"><div class="page-hero"><div class="wrap">
-    <h1>College Finder — West Bengal Engineering Colleges</h1>
-    <p>Filter colleges by name, city and branch. Every college page lists admission routes, verified fees where available, and historical WBJEE cutoffs.</p>
+    <h1>College Finder — Famous Colleges in India & West Bengal</h1>
+    <p>KIIT, VIT, SRM, BITS, Manipal, LPU, Amity, IITs, NITs and West Bengal colleges. Filter by name, state, city and branch — admission routes, verified fees where available, and historical cutoffs.</p>
   </div></div></div>
   <section class="block"><div class="wrap">
     <form class="filters" method="get">
       <input type="text" name="q" value="${esc(q)}" placeholder="College name...">
+      <select name="state"><option value="">All States</option>${states.map(c => `<option ${state===c?'selected':''}>${c}</option>`).join('')}</select>
       <select name="city"><option value="">All Cities</option>${cities.map(c => `<option ${city===c?'selected':''}>${c}</option>`).join('')}</select>
       <select name="branch"><option value="">All Branches</option>${['CSE','IT','ECE','Mechanical','Civil','Electrical'].map(b => `<option ${branch===b?'selected':''}>${b}</option>`).join('')}</select>
       <button class="btn small">Find Colleges</button>
@@ -321,9 +343,9 @@ app.get('/colleges', (req, res) => {
     </form>
     <div class="grid c3">${colleges.map(c => collegeCard(c, cseRank(c.slug))).join('') || '<p>No colleges match. Try clearing filters.</p>'}</div>
   </div></section>
-  ${ctaBand('colleges', 'Need Help Selecting Your College?', 'Share your rank, branch preference and budget — we will shortlist realistic options for you.', 'Hello Admission Arena, I need help selecting an engineering college in West Bengal.')}`;
-  res.send(layout({ title: 'Engineering Colleges in West Bengal — Fees, Cutoffs & Admission', path: '/colleges',
-    desc: 'Find engineering colleges in Kolkata, Howrah, Haldia and Durgapur with WBJEE cutoffs, fees, branches and admission routes.', body }));
+  ${ctaBand('colleges', 'Need Help Selecting Your College?', 'Share your rank, branch preference and budget — we will shortlist realistic options for you.', 'Hello Admission Arena, I need help selecting an engineering college.')}`;
+  res.send(layout({ title: 'Famous Colleges in India — KIIT, VIT, SRM, BITS, NIT, IIT & WB Colleges', path: '/colleges',
+    desc: 'Find famous colleges in India — KIIT, VIT Vellore, SRM, BITS Pilani, Manipal, LPU, Amity, Chandigarh University, IITs, NITs and West Bengal colleges with fees, cutoffs and admission routes.', body }));
 });
 
 app.get('/colleges/:slug', (req, res) => {
@@ -351,7 +373,7 @@ app.get('/colleges/:slug', (req, res) => {
       ${cutoffs.map(x => `<tr><td>${esc(x.exam)}</td><td>${esc(x.branch)}</td><td><b>${x.closing_rank.toLocaleString('en-IN')}</b></td><td>${x.year} • ${esc(x.round)}</td><td>${esc(x.category)} • ${esc(x.quota)}</td></tr>`).join('')}
       </table></div>
       <div class="disclaimer">Historical closing ranks are a guide for the next cycle, not a guarantee. Actual allotment depends on the current year counselling rules, seats, category and student preferences.</div>`
-      : `<div class="notice blue">No verified WBJEE closing-rank data is published for this college on Admission Arena yet. ${c.slug === 'iem-kolkata' ? 'IEM does not admit through WBJEE counselling, so there is no WBJEE cutoff for IEM.' : 'Check the official WBJEEB counselling data or ask us on WhatsApp.'}</div>`}
+      : `<div class="notice blue">No verified closing-rank data is published for this college on Admission Arena yet. ${c.slug === 'iem-kolkata' ? 'IEM does not admit through WBJEE counselling, so there is no WBJEE cutoff for IEM.' : 'Check the official counselling data for its admission route or ask us on WhatsApp.'}</div>`}
     <h2>Frequently Asked Questions</h2>${faqBlock(faqs)}
   </article>
   <aside class="side">
@@ -366,54 +388,80 @@ app.get('/colleges/:slug', (req, res) => {
       <p style="margin-top:14px">${waBtn('college-' + c.slug, `Hello Admission Arena, I need guidance regarding admission in ${c.name}.`, 'Ask on WhatsApp')}</p>
     </div>
   </aside></div></div>`;
-  res.send(layout({ title: `${c.name} — Fees, WBJEE Cutoff, Branches, Placements`, path: `/colleges/${c.slug}`,
-    desc: `${c.name}, ${c.city}: admission routes, branches, fee structure, placements and previous-year WBJEE cutoff with counselling guidance.`,
+  res.send(layout({ title: `${c.name} — Fees, Cutoff, Branches, Placements & Admission`, path: `/colleges/${c.slug}`,
+    desc: `${c.name}, ${c.city}: admission routes, branches, fee structure, placements and previous-year cutoff with counselling guidance.`,
     body, schema: faqSchema(faqs) }));
 });
 
 // ---------- Predictor ----------
 app.get('/predictor', (req, res) => {
+  const examKey = req.query.exam === 'jee-main' ? 'jee-main' : 'wbjee';
+  const isJee = examKey === 'jee-main';
+  const examName = isJee ? 'JEE Main' : 'WBJEE';
   const rank = parseInt(req.query.rank, 10);
   const branch = req.query.branch || 'CSE';
   const category = req.query.category || 'General';
   let results = null;
   if (rank > 0) {
-    results = db.prepare(`SELECT cu.*, co.name college_name, co.city, co.slug college_slug, co.official_website
+    results = db.prepare(`SELECT cu.*, co.name college_name, co.city, co.state, co.slug college_slug, co.official_website
       FROM cutoffs cu JOIN colleges co ON co.slug = cu.college_slug
-      WHERE cu.exam='WBJEE' AND cu.branch LIKE ? AND cu.closing_rank >= ?
-      ORDER BY cu.closing_rank ASC`).all(branch === 'CSE' ? 'CSE%' : branch, rank);
+      WHERE cu.exam=? AND cu.branch LIKE ? AND cu.closing_rank >= ?
+      ORDER BY cu.closing_rank ASC`).all(examName, branch === 'CSE' ? 'CSE%' : branch, rank);
+    if (isJee && branch === 'CSE') {
+      const it = db.prepare(`SELECT cu.*, co.name college_name, co.city, co.state, co.slug college_slug, co.official_website
+        FROM cutoffs cu JOIN colleges co ON co.slug = cu.college_slug
+        WHERE cu.exam='JEE Main' AND cu.branch='Information Technology' AND cu.closing_rank >= ?`).all(rank);
+      results = [...results, ...it].sort((a, b) => a.closing_rank - b.closing_rank);
+    }
   }
+  const dataNote = isJee
+    ? 'JoSAA 2025 Round 6 (final) closing ranks, General/Open, Gender-Neutral. NITs: Other State quota. IIITs: All India quota.'
+    : 'WBJEE 2026 Round 3 (final) closing ranks, General/Open, All India quota.';
   const body = `${crumbs([['Home','/'],['College Predictor']])}
   <div class="wrap"><div class="page-hero"><div class="wrap">
-    <h1>WBJEE College Predictor</h1>
-    <p>Enter your WBJEE rank to see colleges where the previous-year closing rank was within your range, using verified WBJEE 2026 Round 3 General All India quota data.</p>
+    <h1>${examName} College Predictor</h1>
+    <p>${isJee
+      ? 'Enter your JEE Main rank (CRL) to see NITs and IIITs where CSE closed within your range in JoSAA counselling. JEE Advanced rank is separate — IIT admission is through JoSAA with JEE Advanced rank, not JEE Main rank.'
+      : 'Enter your WBJEE rank to see West Bengal colleges where the previous-year closing rank was within your range.'}</p>
   </div></div></div>
   <section class="block"><div class="wrap">
+    <div class="predictor-tabs">
+      <a href="/predictor?exam=wbjee" class="${!isJee ? 'on' : ''}">WBJEE Predictor</a>
+      <a href="/predictor?exam=jee-main" class="${isJee ? 'on' : ''}">JEE Main Predictor (NIT / IIIT)</a>
+    </div>
     <div class="card" style="max-width:760px">
       <form method="get">
+        <input type="hidden" name="exam" value="${examKey}">
         <div class="grid c2">
-          <div class="field"><label>Examination</label><select name="exam"><option>WBJEE</option></select></div>
-          <div class="field"><label>Your Rank</label><input type="number" name="rank" min="1" required value="${rank > 0 ? rank : ''}" placeholder="e.g. 15000"></div>
+          <div class="field"><label>Examination</label><select onchange="location.href='/predictor?exam='+this.value">
+            <option value="wbjee" ${!isJee ? 'selected' : ''}>WBJEE</option>
+            <option value="jee-main" ${isJee ? 'selected' : ''}>JEE Main</option></select></div>
+          <div class="field"><label>Your ${isJee ? 'JEE Main CRL Rank' : 'WBJEE Rank'}</label><input type="number" name="rank" min="1" required value="${rank > 0 ? rank : ''}" placeholder="${isJee ? 'e.g. 8000' : 'e.g. 15000'}"></div>
           <div class="field"><label>Category</label><select name="category">${['General','OBC','SC','ST','EWS','TFW'].map(x => `<option ${category===x?'selected':''}>${x}</option>`).join('')}</select></div>
-          <div class="field"><label>Preferred Branch</label><select name="branch">${['CSE','IT','ECE','Electrical','Mechanical','Civil'].map(b => `<option ${branch===b?'selected':''}>${b}</option>`).join('')}</select></div>
+          <div class="field"><label>Preferred Branch</label><select name="branch">${(isJee ? ['CSE'] : ['CSE','IT','ECE','Electrical','Mechanical','Civil']).map(b => `<option ${branch===b?'selected':''}>${b}</option>`).join('')}</select>
+          ${isJee ? '<p class="meta">JEE dataset currently covers CSE (plus IIIT Allahabad IT). Other branches coming soon.</p>' : ''}</div>
         </div>
         <button class="btn" type="submit">Predict Colleges</button>
       </form>
     </div>
-    ${results !== null ? `<h2 style="color:var(--navy);margin:32px 0 6px">Colleges possible at rank ${rank.toLocaleString('en-IN')} (${esc(branch)})</h2>
-      <p class="meta" style="margin-bottom:16px">Based on WBJEE 2026 Round 3 closing ranks, General/Open, All India quota. ${category !== 'General' ? 'Reserved-category closing ranks are usually higher (more relaxed) — treat this General list as a conservative guide.' : ''}</p>
-      ${results.length ? `<div class="table-wrap"><table><tr><th>College</th><th>Branch</th><th>2026 Closing Rank</th><th>Location</th><th></th></tr>
+    ${isJee ? `<div class="notice blue" style="max-width:760px"><b>JEE Advanced / IIT note:</b> IITs do not admit through JEE Main rank. You must qualify JEE Main, appear in JEE Advanced, and join JoSAA counselling with your JEE Advanced rank. Famous private colleges like <a href="/colleges/kiit-bhubaneswar">KIIT</a>, <a href="/colleges/vit-vellore">VIT</a>, <a href="/colleges/srm-ist">SRM</a> and <a href="/colleges/bits-pilani">BITS</a> admit through their own exams (KIITEE, VITEEE, SRMJEEE, BITSAT) — see their college pages.</div>` : ''}
+    ${results !== null ? `<h2 style="color:var(--navy);margin:32px 0 6px">Colleges possible at ${examName} rank ${rank.toLocaleString('en-IN')} (${esc(branch)})</h2>
+      <p class="meta" style="margin-bottom:16px">Based on ${dataNote} ${category !== 'General' ? 'Reserved-category closing ranks are usually higher (more relaxed) — treat this General list as a conservative guide.' : ''} ${isJee ? 'Home State quota closing ranks at NITs are usually higher than Other State.' : ''}</p>
+      ${results.length ? `<div class="table-wrap"><table><tr><th>College</th><th>Branch</th><th>Closing Rank</th><th>Year / Round</th><th>Category / Quota</th><th>Location</th><th></th></tr>
         ${results.map(r => `<tr><td><a href="/colleges/${r.college_slug}"><b>${esc(r.college_name)}</b></a></td><td>${esc(r.branch)}</td>
-          <td><span class="rank-big" style="font-size:1.1rem">${r.closing_rank.toLocaleString('en-IN')}</span></td><td>${esc(r.city)}</td>
+          <td><span class="rank-big" style="font-size:1.1rem">${r.closing_rank.toLocaleString('en-IN')}</span></td>
+          <td>${r.year} • ${esc(r.round)}</td><td>${esc(r.category)} • ${esc(r.quota)}</td><td>${esc(r.city)}, ${esc(r.state)}</td>
           <td><a href="${esc(r.official_website)}" target="_blank" rel="noopener">Official site ↗</a></td></tr>`).join('')}
-        </table></div>` : '<div class="notice">No college in our verified dataset closed at or above this rank for the selected branch. Options may still exist in later rounds, other branches or other admission routes — ask us on WhatsApp.</div>'}
+        </table></div>` : '<div class="notice">No college in our verified dataset closed at or above this rank for the selected branch. Options may still exist in other branches, later rounds (CSAB), state counselling or private universities — ask us on WhatsApp.</div>'}
       <div class="disclaimer">Disclaimer: Historical cutoffs are never a guarantee of future admission. Actual allotment depends on the current year counselling rules, seat matrix, category, quota and student preferences.</div>
       <div class="cta-band" style="margin-top:24px"><div><h2>Need Personalised College Selection Assistance?</h2>
       <p>We will build your choice-filling list in the right order for your rank and budget.</p></div>
-      <div>${waBtn('predictor', `Hello Admission Arena, my WBJEE rank is ${rank} (${category}) and I want ${branch}. Please help me select colleges.`, 'Contact Admission Arena on WhatsApp')}</div></div>` : ''}
+      <div>${waBtn('predictor-' + examKey, `Hello Admission Arena, my ${examName} rank is ${rank} (${category}) and I want ${branch}. Please help me select colleges.`, 'Contact Admission Arena on WhatsApp')}</div></div>` : ''}
   </div></section>`;
-  res.send(layout({ title: 'WBJEE College Predictor — Colleges by Rank', path: '/predictor',
-    desc: 'Predict West Bengal engineering colleges by WBJEE rank using verified WBJEE 2026 closing ranks. Free college predictor with counselling guidance.', body }));
+  res.send(layout({ title: `${examName} College Predictor — Colleges by Rank`, path: '/predictor',
+    desc: isJee
+      ? 'Predict NIT and IIIT colleges by JEE Main rank using JoSAA 2025 Round 6 CSE closing ranks. Free JEE Main college predictor with counselling guidance.'
+      : 'Predict West Bengal engineering colleges by WBJEE rank using verified WBJEE 2026 closing ranks. Free college predictor with counselling guidance.', body }));
 });
 
 // ---------- Resources ----------

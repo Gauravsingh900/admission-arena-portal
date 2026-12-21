@@ -4,6 +4,27 @@ const waLink = (ctx, msg) => `/wa?ctx=${encodeURIComponent(ctx)}&msg=${encodeURI
 const waBtn = (ctx, msg, label = 'Chat on WhatsApp', cls = 'btn wa') =>
   `<a class="${cls}" href="${waLink(ctx, msg)}" target="_blank" rel="noopener">💬 ${esc(label)}</a>`;
 
+const SOCIALS = [
+  ['Instagram — Admission Arena', '@admission.arena', 'https://instagram.com/admission.arena', 'ig'],
+  ['Instagram — Your College Buddy', '@yourcollegebuddy', 'https://instagram.com/yourcollegebuddy', 'ig'],
+  ['YouTube — Your College Buddy', '@yourcollegebuddy900', 'https://youtube.com/@yourcollegebuddy900', 'yt'],
+  ['YouTube — Admission Arena', '@AdmissionArenaIndia', 'https://youtube.com/@AdmissionArenaIndia', 'yt'],
+  ['Facebook — Your College Buddy', 'your college buddy', 'https://www.facebook.com/profile.php?id=61570126683043', 'fb'],
+];
+const socialIcon = kind => kind === 'ig'
+  ? '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="17.2" cy="6.8" r="1.3" fill="currentColor"/></svg>'
+  : kind === 'yt'
+  ? '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="5" width="19" height="14" rx="4" fill="currentColor"/><path d="M10 9.5v5l4.5-2.5z" fill="#fff"/></svg>'
+  : '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 8h2.5V4.5H14A4.5 4.5 0 0 0 9.5 9v2H7v3.5h2.5V21H13v-6.5h2.6l.5-3.5H13V9a1 1 0 0 1 1-1z" fill="currentColor"/></svg>';
+const socialLinks = (cls='social-row') => `<div class="${cls}">${SOCIALS.map(([label, handle, url, kind]) =>
+  `<a class="social-link ${kind}" href="${url}" target="_blank" rel="noopener" aria-label="${label}" title="${label}">${socialIcon(kind)}<span>${handle}</span></a>`).join('')}</div>`;
+const searchForm = (cls='searchbar', placeholder='Search JEE, WBJEE, NEET, KIIT, VIT or any exam / college...') => `
+  <form class="${cls} site-search" action="/search" method="get" role="search" autocomplete="off">
+    <input name="q" type="text" placeholder="${placeholder}" aria-label="Search examinations and colleges" data-search-input>
+    <button class="btn" type="submit">Search</button>
+    <div class="search-suggest" data-search-suggest hidden></div>
+  </form>`;
+
 const STATUS = {
   open: ['Application Open', 'open'], announced: ['Dates Announced', 'announced'],
   awaiting: ['Official Notification Awaited', 'awaiting'], counselling: ['Counselling Ongoing', 'open'],
@@ -25,22 +46,24 @@ function layout({ title, desc, path = '/', body, schema = '' }) {
 <link rel="stylesheet" href="/css/style.css">
 ${schema}
 </head><body>
-<div class="topbar"><div class="wrap"><span>🎓 Your Complete Guide to College Admissions</span>
-<span>Admission guidance: <a href="${waLink('topbar','Hello Admission Arena, I need admission guidance.')}">WhatsApp 8240227815</a></span></div></div>
+<div class="topbar"><div class="wrap"><span class="topbar-tag">🎓 Your Complete Guide to College Admissions</span>
+<span class="topbar-right"><a class="wa-topbtn" href="${waLink('topbar','Hello Admission Arena, I need admission guidance.')}" target="_blank" rel="noopener">💬 WhatsApp: 8240227815</a>${socialLinks('social-row compact')}</span></div></div>
 <header class="site"><div class="wrap nav">
 <a class="logo" href="/"><span class="logo-badge">AA</span><span>Admission Arena<small>EXAMS • CUTOFFS • COUNSELLING</small></span></a>
 <nav>
 <a href="/exams">Exams</a><a href="/calendar">Calendar</a><a href="/west-bengal">West Bengal</a>
 <a href="/colleges">Colleges</a><a href="/predictor">Predictor</a><a href="/resources">Resources</a>
-<a href="/faq">FAQ</a><a href="/enquiry" class="btn small">Get Guidance</a>
-</nav></div></header>
+<a href="/faq">FAQ</a><a href="/enquiry" class="btn">Get Guidance</a>
+<a class="wa-headerbtn" href="${waLink('header','Hello Admission Arena, I need admission guidance.')}" target="_blank" rel="noopener">💬 WhatsApp 8240227815</a>
+</nav>${searchForm('searchbar header-search','Search exam or college...')}</div></header>
 <div class="rainbow"></div><main>${body}</main>
 <footer class="site"><div class="wrap">
 <div class="foot-grid">
 <div><h4>Admission Arena</h4><p style="font-size:.93rem">Your Complete Guide to College Admissions. Accurate entrance exam, cutoff, fees and counselling information for students across India — with personal guidance on WhatsApp when you need it.</p>
-<p style="margin-top:12px">${waBtn('footer','Hello Admission Arena, I visited your website and need admission guidance.','WhatsApp 8240227815','btn wa small')}</p></div>
+<p style="margin-top:12px">${waBtn('footer','Hello Admission Arena, I visited your website and need admission guidance.','WhatsApp 8240227815','btn wa small')}</p>
+<h4 style="margin-top:20px">Follow Admission Arena</h4>${socialLinks('social-row footer-social')}</div>
 <div><h4>Popular Exams</h4><a href="/exams/wbjee">WBJEE</a><a href="/exams/jee-main">JEE Main</a><a href="/exams/neet-ug">NEET UG</a><a href="/exams/cuet-ug">CUET UG</a><a href="/exams/kiitee">KIITEE</a><a href="/exams">All Examinations</a></div>
-<div><h4>West Bengal</h4><a href="/west-bengal">WB Admission Portal</a><a href="/colleges">College Directory</a><a href="/predictor">College Predictor</a><a href="/colleges/heritage-institute-of-technology">Heritage Institute</a><a href="/colleges/iem-kolkata">IEM Kolkata</a></div>
+<div><h4>Colleges & Predictor</h4><a href="/west-bengal">WB Admission Portal</a><a href="/colleges">College Directory</a><a href="/predictor">WBJEE Predictor</a><a href="/predictor?exam=jee-main">JEE Main Predictor</a><a href="/colleges/kiit-bhubaneswar">KIIT</a><a href="/colleges/vit-vellore">VIT Vellore</a><a href="/colleges/heritage-institute-of-technology">Heritage Institute</a></div>
 <div><h4>Company</h4><a href="/about">About Us</a><a href="/contact">Contact</a><a href="/faq">Student FAQ</a><a href="/privacy">Privacy Policy</a><a href="/disclaimer">Disclaimer</a><a href="/admin">Admin Login</a></div>
 </div>
 <div class="foot-bottom"><span>© ${new Date().getFullYear()} Admission Arena. Information is verified from official sources; always confirm dates and fees on the official exam/college website.</span>
@@ -68,13 +91,13 @@ function examCard(e) {
   </article>`;
 }
 
-function collegeCard(c, cseRank) {
+function collegeCard(c, cse) {
   return `<article class="card exam-card cat-engineering">
     <img class="card-img" src="/img/colleges/${c.slug}.jpg" alt="${esc(c.name)} campus" loading="lazy" onerror="this.src='/img/hero/students1.jpg'">
     <div class="pill-row" style="margin:0"><span class="badge cat">${esc(c.city)}, ${esc(c.state)}</span></div>
     <h3><a href="/colleges/${c.slug}">${esc(c.name)}</a></h3>
     <p>${esc(c.intro.slice(0, 130))}…</p>
-    ${cseRank ? `<p class="meta">WBJEE 2026 CSE closing rank (Gen, AIQ, R3): <b>${cseRank.toLocaleString('en-IN')}</b></p>` : ''}
+    ${cse ? `<p class="meta">${esc(cse.exam)} ${cse.year} ${esc(cse.branch)} closing rank (${esc(cse.category)}, ${esc(cse.quota)}): <b>${cse.closing_rank.toLocaleString('en-IN')}</b></p>` : ''}
     <p style="margin-top:auto"><a class="btn small ghost" href="/colleges/${c.slug}">College Details →</a></p>
   </article>`;
 }
@@ -91,4 +114,4 @@ const ctaBand = (ctx, heading, text, msg) => `<section class="block"><div class=
 <div><h2>${esc(heading)}</h2><p>${esc(text)}</p></div>
 <div>${waBtn(ctx, msg, 'Contact Admission Arena on WhatsApp')}</div></div></div></section>`;
 
-module.exports = { layout, crumbs, examCard, collegeCard, faqBlock, faqSchema, ctaBand, esc, waBtn, waLink, statusBadge, WA };
+module.exports = { layout, crumbs, examCard, collegeCard, faqBlock, faqSchema, ctaBand, esc, waBtn, waLink, statusBadge, WA, searchForm, socialLinks, SOCIALS };

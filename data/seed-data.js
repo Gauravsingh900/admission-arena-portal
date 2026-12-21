@@ -374,6 +374,38 @@ const colleges = [
     featured:0 },
 ];
 
+
+// Famous national institutes (JEE route) — fees/placements only where verified.
+const famousNational = [
+  ['nit-trichy','National Institute of Technology, Tiruchirappalli (NIT Trichy)','Tiruchirappalli','Tamil Nadu','Tanjore Main Road, National Highway 67, Tiruchirappalli','https://www.nitt.edu','1964'],
+  ['nit-warangal','National Institute of Technology, Warangal (NIT Warangal)','Warangal','Telangana','Hanamkonda, Warangal','https://www.nitw.ac.in','1959'],
+  ['nit-surathkal','National Institute of Technology Karnataka, Surathkal (NITK)','Mangaluru','Karnataka','Surathkal, Mangaluru','https://www.nitk.ac.in','1960'],
+  ['nit-rourkela','National Institute of Technology, Rourkela (NIT Rourkela)','Rourkela','Odisha','Sector 1, Rourkela','https://www.nitrkl.ac.in','1961'],
+  ['mnnit-allahabad','Motilal Nehru National Institute of Technology Allahabad (MNNIT)','Prayagraj','Uttar Pradesh','Teliarganj, Prayagraj','https://www.mnnit.ac.in','1961'],
+  ['nit-calicut','National Institute of Technology Calicut (NIT Calicut)','Kozhikode','Kerala','NIT Campus P.O., Kozhikode','https://nitc.ac.in','1961'],
+  ['iiit-allahabad','Indian Institute of Information Technology, Allahabad (IIIT Allahabad)','Prayagraj','Uttar Pradesh','Devghat, Jhalwa, Prayagraj','https://www.iiita.ac.in','1999'],
+  ['vnit-nagpur','Visvesvaraya National Institute of Technology, Nagpur (VNIT)','Nagpur','Maharashtra','South Ambazari Road, Nagpur','https://vnit.ac.in','1960'],
+  ['manit-bhopal','Maulana Azad National Institute of Technology, Bhopal (MANIT)','Bhopal','Madhya Pradesh','Link Road No. 3, Bhopal','https://www.manit.ac.in','1960'],
+  ['iiitm-gwalior','ABV-Indian Institute of Information Technology and Management, Gwalior (IIITM)','Gwalior','Madhya Pradesh','Morena Link Road, Gwalior','https://www.iiitm.ac.in','1997'],
+  ['nit-durgapur','National Institute of Technology, Durgapur (NIT Durgapur)','Durgapur','West Bengal','Mahatma Gandhi Avenue, Durgapur','https://nitdgp.ac.in','1960'],
+  ['nit-jalandhar','Dr B R Ambedkar National Institute of Technology, Jalandhar (NIT Jalandhar)','Jalandhar','Punjab','Grand Trunk Road, Jalandhar','https://www.nitj.ac.in','1987'],
+].map(([slug,name,city,state,location,official_website,established]) => ({
+  slug, name, city, state, location, official_website, established,
+  intro: `${name} is an Institute of National Importance admitting B.Tech students through JEE Main and JoSAA counselling. CSE here is among the most competitive in India — see the verified JoSAA closing rank below.`,
+  courses: 'B.Tech in Computer Science & Engineering and other engineering branches (branch list varies by institute; confirm on the official website / JoSAA seat matrix).',
+  admission_routes: 'JEE Main → JoSAA counselling (NITs have Home State and Other State quotas; IIITs are All India). CSAB special rounds may fill vacant seats.',
+  eligibility: 'Class 12 with Physics, Chemistry and Mathematics and required aggregate, plus JEE Main rank and JoSAA eligibility as per the current brochure.',
+  fees: 'Confirm the current fee structure (tuition, hostel, mess and other charges, with category/income-based waivers) on the official institute website before admission.',
+  placement: 'Confirm the latest placement statistics on the official institute website / NIRF filing. Admission Arena does not publish unverified package figures.',
+  featured: slug === 'nit-trichy' ? 1 : 0,
+}));
+colleges.push(...famousNational);
+colleges.push(...require('./famous-colleges'));
+// Enrich NIT Trichy with verified NIRF placement
+Object.assign(colleges.find(c => c.slug === 'nit-trichy'), {
+  placement: 'Median salary ₹14.35 LPA for 4-year UG programmes, batch 2023-24 (791 of 1,029 graduates placed), as reported to NIRF 2025. Confirm latest placement data on the official website.',
+});
+
 // Verified historical cutoffs from Admission Arena research (Dec 2026).
 // WBJEE 2026, Round 3 (final), General/Open, All India quota closing ranks.
 const cutoffs = [
@@ -396,6 +428,23 @@ const cutoffs = [
   college_slug, exam, branch, closing_rank,
   year: 2026, round: 'Round 3 (Final)', category: 'General/Open', quota: 'All India',
 }));
+
+
+// JoSAA 2025 Round 6 (final), OPEN/General, Gender-Neutral closing ranks.
+// NITs: Other State quota. IIITs: All India quota. Cross-checked Dec 2026
+// against reporting of official JoSAA OR-CR (Shiksha Round 6 table + institute pages).
+const jeeCutoffs = [
+  ['nit-trichy','CSE',1449,'Other State'],['nit-surathkal','CSE',1827,'Other State'],
+  ['nit-warangal','CSE',2409,'Other State'],['nit-rourkela','CSE',3431,'Other State'],
+  ['mnnit-allahabad','CSE',4594,'Other State'],['nit-calicut','CSE',5222,'Other State'],
+  ['iiit-allahabad','Information Technology',6094,'All India'],['vnit-nagpur','CSE',6359,'Other State'],
+  ['manit-bhopal','CSE',9249,'Other State'],['iiitm-gwalior','CSE',9527,'All India'],
+  ['nit-durgapur','CSE',9836,'Other State'],['nit-jalandhar','CSE',11262,'Other State'],
+].map(([college_slug, branch, closing_rank, quota]) => ({
+  college_slug, exam: 'JEE Main', branch, closing_rank,
+  year: 2025, round: 'JoSAA Round 6 (Final)', category: 'General (Gender-Neutral)', quota,
+}));
+cutoffs.push(...jeeCutoffs);
 
 const updates = [
   { title:'JEE Main 2027 Session 1 exam dates announced by NTA', body:'NTA has announced JEE (Main) 2027 Session 1 examinations on 20, 21, 22, 23, 24 and 28 January 2027. City intimation slip: 30 December 2026. Admit card: 13 January 2027. Session 2 application: 5 January – 3 February 2027, exam 2–7 April 2027. Confirm on jeemain.nta.nic.in.', exam_slug:'jee-main', kind:'Exam Dates', published:'2026-12-21' },

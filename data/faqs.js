@@ -47,7 +47,7 @@ function examFaqs(exam) {
 }
 
 function collegeFaqs(college, cutoffs) {
-  const cse = cutoffs.find(c => c.branch === 'CSE');
+  const cse = cutoffs.find(c => c.branch === 'CSE') || cutoffs[0];
   const faqs = [
     { q: `How can I get admission in ${college.name}?`, a: college.admission_routes },
     { q: `What is the fee structure of ${college.name}?`, a: college.fees },
@@ -62,8 +62,8 @@ function collegeFaqs(college, cutoffs) {
       a: 'Management quota seats, where available, are filled as per state/institute rules and usually still require an entrance rank and eligibility. Beware of agents promising guaranteed seats for cash — always verify with the institute and keep payment receipts. Talk to Admission Arena on WhatsApp before paying anyone.' },
   ];
   if (cse) faqs.splice(1, 0, {
-    q: `What WBJEE rank is needed for CSE at ${college.name}?`,
-    a: `In WBJEE ${cse.year} (${cse.round}, ${cse.category}, ${cse.quota} quota), CSE closed at rank ${cse.closing_rank.toLocaleString('en-IN')}. This is historical data and a guide for the next cycle, not a guarantee — cutoffs move every year with seats, applicants and preferences.`,
+    q: `What ${cse.exam} rank is needed for ${cse.branch} at ${college.name}?`,
+    a: `In ${cse.exam} ${cse.year} (${cse.round}, ${cse.category}, ${cse.quota} quota), ${cse.branch} closed at rank ${cse.closing_rank.toLocaleString('en-IN')}. This is historical data and a guide for the next cycle, not a guarantee — cutoffs move every year with seats, applicants and preferences.`,
   });
   return faqs;
 }

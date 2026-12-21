@@ -65,5 +65,17 @@ function seedAll(force = false) {
   return true;
 }
 seedAll(false);
+// Sync newly added seed colleges/cutoffs into an existing DB (never overwrite admin edits).
+(function syncNew() {
+  const insCol = db.prepare(`INSERT OR IGNORE INTO colleges (slug,name,city,state,location,official_website,established,intro,courses,admission_routes,eligibility,fees,placement,featured) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)`);
+  for (const raw of seed.colleges) {
+    const c = { ...raw, ...(verified.colleges[raw.slug] || {}) };
+    insCol.run(c.slug, c.name, c.city, c.state, c.location, c.official_website, c.established, c.intro, c.courses, c.admission_routes, c.eligibility, c.fees, c.placement, c.featured || 0);
+  }
+  const has = db.prepare('SELECT 1 FROM cutoffs WHERE college_slug=? AND exam=? AND branch=? AND year=?');
+  const insCut = db.prepare('INSERT INTO cutoffs (college_slug,exam,branch,closing_rank,year,round,category,quota) VALUES (?,?,?,?,?,?,?,?)');
+  for (const c of seed.cutoffs) if (!has.get(c.college_slug, c.exam, c.branch, c.year))
+    insCut.run(c.college_slug, c.exam, c.branch, c.closing_rank, c.year, c.round, c.category, c.quota);
+})();
 
 module.exports = { db, seedAll };
