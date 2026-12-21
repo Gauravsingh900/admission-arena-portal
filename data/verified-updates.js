@@ -33,7 +33,7 @@ module.exports = {
       ],
     },
     'cat': {
-      status: 'announced', verification_status: 'CAT 2026 Exam Held — Result Awaited',
+      status: 'expected', verification_status: 'CAT 2026 Exam Held — Result Awaited',
       application_fee: 'CAT 2026: ₹2,700 (General/EWS/NC-OBC), ₹1,350 (SC/ST/PwBD). CAT 2027 fee will be in its notification.',
       eligibility: 'Bachelor degree with at least 50% marks (45% for SC/ST/PwBD) from a recognised university, or equivalent professional qualification. Final-year students can apply provisionally. No age limit.',
       pattern: 'Computer Based Test, 120 minutes with 40 minutes per section and no section switching: Verbal Ability & Reading Comprehension, Data Interpretation & Logical Reasoning, Quantitative Ability. MCQ +3/−1, TITA +3/0.',

@@ -46,7 +46,7 @@ CRUD for exams and colleges with source URL + last-verified fields.
    For permanent data, attach a Railway volume and set `DB_PATH` to it,
    or migrate to Postgres later.
 7. After deploy: add the domain to Google Search Console, submit
-   `/sitemap.xml`, and put the website link in Instagram/YouTube/Facebook bios.
+   `/sitemap.xml`, and put the website link in the Admission Arena Instagram (@admission.arena) and YouTube (@AdmissionArenaIndia) bios.
 
 ## Data verification policy (important)
 

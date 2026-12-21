@@ -4,18 +4,16 @@ const waLink = (ctx, msg) => `/wa?ctx=${encodeURIComponent(ctx)}&msg=${encodeURI
 const waBtn = (ctx, msg, label = 'Chat on WhatsApp', cls = 'btn wa') =>
   `<a class="${cls}" href="${waLink(ctx, msg)}" target="_blank" rel="noopener">💬 ${esc(label)}</a>`;
 
+// Only Admission Arena's own channels are linked anywhere on the portal.
 const SOCIALS = [
   ['Instagram — Admission Arena', '@admission.arena', 'https://instagram.com/admission.arena', 'ig'],
-  ['Instagram — Your College Buddy', '@yourcollegebuddy', 'https://instagram.com/yourcollegebuddy', 'ig'],
-  ['YouTube — Your College Buddy', '@yourcollegebuddy900', 'https://youtube.com/@yourcollegebuddy900', 'yt'],
   ['YouTube — Admission Arena', '@AdmissionArenaIndia', 'https://youtube.com/@AdmissionArenaIndia', 'yt'],
-  ['Facebook — Your College Buddy', 'your college buddy', 'https://www.facebook.com/profile.php?id=61570126683043', 'fb'],
 ];
+// Explicit width/height on every icon so it can never render full-screen,
+// even if a browser serves a stale cached stylesheet.
 const socialIcon = kind => kind === 'ig'
-  ? '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="17.2" cy="6.8" r="1.3" fill="currentColor"/></svg>'
-  : kind === 'yt'
-  ? '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="5" width="19" height="14" rx="4" fill="currentColor"/><path d="M10 9.5v5l4.5-2.5z" fill="#fff"/></svg>'
-  : '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 8h2.5V4.5H14A4.5 4.5 0 0 0 9.5 9v2H7v3.5h2.5V21H13v-6.5h2.6l.5-3.5H13V9a1 1 0 0 1 1-1z" fill="currentColor"/></svg>';
+  ? '<svg class="social-icon" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3" y="3" width="18" height="18" rx="5" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="17.2" cy="6.8" r="1.3" fill="currentColor"/></svg>'
+  : '<svg class="social-icon" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="2.5" y="5" width="19" height="14" rx="4" fill="currentColor"/><path d="M10 9.5v5l4.5-2.5z" fill="#fff"/></svg>';
 const socialLinks = (cls='social-row') => `<div class="${cls}">${SOCIALS.map(([label, handle, url, kind]) =>
   `<a class="social-link ${kind}" href="${url}" target="_blank" rel="noopener" aria-label="${label}" title="${label}">${socialIcon(kind)}<span>${handle}</span></a>`).join('')}</div>`;
 const searchForm = (cls='searchbar', placeholder='Search JEE, WBJEE, NEET, KIIT, VIT or any exam / college...') => `
@@ -29,6 +27,8 @@ const STATUS = {
   open: ['Application Open', 'open'], announced: ['Dates Announced', 'announced'],
   awaiting: ['Official Notification Awaited', 'awaiting'], counselling: ['Counselling Ongoing', 'open'],
   closed: ['Registration Closed', 'awaiting'], result: ['Result Declared', 'announced'],
+  expected: ['Tentative / Expected', 'awaiting'],
+  held: ['Exam Held', 'announced'],
 };
 const statusBadge = s => { const [t, c] = STATUS[s] || STATUS.awaiting; return `<span class="badge ${c}">${t}</span>`; };
 
@@ -38,12 +38,14 @@ function layout({ title, desc, path = '/', body, schema = '' }) {
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${esc(title)} | Admission Arena</title>
 <meta name="description" content="${esc(desc)}">
-<link rel="canonical" href="${esc(path)}">
+<link rel="canonical" href="https://admission-arena-portal-production.up.railway.app${esc(path)}">
+<meta property="og:url" content="https://admission-arena-portal-production.up.railway.app${esc(path)}">
 <meta property="og:title" content="${esc(title)} | Admission Arena">
 <meta property="og:description" content="${esc(desc)}">
 <meta property="og:type" content="website">
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='20' fill='%230a1f44'/><text x='50' y='66' font-size='52' text-anchor='middle' fill='white' font-family='Arial' font-weight='bold'>A</text></svg>">
-<link rel="stylesheet" href="/css/style.css">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="shortcut icon" href="/favicon.ico">
+<link rel="stylesheet" href="/css/style.css?v=20261221-socialfix">
 ${schema}
 </head><body>
 <div class="topbar"><div class="wrap"><span class="topbar-tag">🎓 Your Complete Guide to College Admissions</span>
@@ -55,7 +57,7 @@ ${schema}
 <a href="/colleges">Colleges</a><a href="/predictor">Predictor</a><a href="/resources">Resources</a>
 <a href="/faq">FAQ</a><a href="/enquiry" class="btn">Get Guidance</a>
 <a class="wa-headerbtn" href="${waLink('header','Hello Admission Arena, I need admission guidance.')}" target="_blank" rel="noopener">💬 WhatsApp 8240227815</a>
-</nav>${searchForm('searchbar header-search','Search exam or college...')}</div></header>
+</nav>${searchForm('searchbar header-search','Search…')}</div></header>
 <div class="rainbow"></div><main>${body}</main>
 <footer class="site"><div class="wrap">
 <div class="foot-grid">
@@ -70,7 +72,7 @@ ${schema}
 <span>WhatsApp: 8240227815</span></div>
 </div></footer>
 <a class="wa-float" href="${waLink('float','Hello Admission Arena, I visited your website and need admission guidance.')}" target="_blank" rel="noopener" aria-label="Chat on WhatsApp">💬</a>
-<script src="/js/main.js"></script>
+<script src="/js/main.js?v=20261221-socialfix"></script>
 </body></html>`;
 }
 

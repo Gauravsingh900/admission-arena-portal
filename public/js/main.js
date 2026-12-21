@@ -7,10 +7,11 @@ document.querySelectorAll('[data-search-input]').forEach(input => {
   const box = form.querySelector('[data-search-suggest]');
   let timer, items = [], active = -1;
   const hide = () => { box.hidden = true; active = -1; };
+  const escHtml = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const render = () => {
     if (!items.length) { box.innerHTML = '<div class="empty">No match yet — press Search or ask us on WhatsApp.</div>'; }
     else box.innerHTML = items.map((x, i) =>
-      `<a href="${x.url}" class="${i === active ? 'active' : ''}"><span><b>${x.name}</b><br><small style="color:#5b6b8c;text-transform:none;letter-spacing:0">${x.sub || ''}</small></span><small>${x.type}</small></a>`).join('');
+      `<a href="${escHtml(x.url)}" class="${i === active ? 'active' : ''}"><span><b>${escHtml(x.name)}</b><br><small style="color:#5b6b8c;text-transform:none;letter-spacing:0">${escHtml(x.sub || '')}</small></span><small>${escHtml(x.type)}</small></a>`).join('');
     box.hidden = false;
   };
   input.addEventListener('input', () => {

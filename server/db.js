@@ -76,6 +76,17 @@ seedAll(false);
   const insCut = db.prepare('INSERT INTO cutoffs (college_slug,exam,branch,closing_rank,year,round,category,quota) VALUES (?,?,?,?,?,?,?,?)');
   for (const c of seed.cutoffs) if (!has.get(c.college_slug, c.exam, c.branch, c.year))
     insCut.run(c.college_slug, c.exam, c.branch, c.closing_rank, c.year, c.round, c.category, c.quota);
+  // Narrow corrections for DBs seeded before these fixes (never touches admin data beyond these).
+  db.prepare("UPDATE exams SET status='expected' WHERE slug='cat' AND status='announced' AND verification_status LIKE '%Result Awaited%'").run();
+  db.prepare("UPDATE exams SET source_note=REPLACE(source_note,'Dates below are','Dates above are') WHERE slug='jee-main'").run();
+  // Broken official links found in crawl audit (old NTA URLs 404).
+  for (const [slug, oldUrl, newUrl] of [
+    ['cmat', 'https://exams.nta.ac.in/CMAT', 'https://cmat.nta.nic.in'],
+    ['cuet-pg', 'https://exams.nta.ac.in/CUET-PG', 'https://www.nta.gov.in/exams/cuet-pg/'],
+  ]) {
+    db.prepare('UPDATE exams SET official_website=?, source_url=CASE WHEN source_url=? THEN ? ELSE source_url END, source_note=REPLACE(source_note,?,?) WHERE slug=?')
+      .run(newUrl, oldUrl, newUrl, oldUrl, newUrl, slug);
+  }
 })();
 
 module.exports = { db, seedAll };

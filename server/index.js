@@ -33,18 +33,40 @@ app.get('/wa', (req, res) => {
   const msg = encodeURIComponent(req.query.msg || 'Hello Admission Arena, I need admission guidance.');
   res.redirect(`https://wa.me/918240227815?text=${msg}`);
 });
+// Ranking: exact name > name-prefix > word-prefix > name-contains > other-field match.
+// Within a tier exams beat colleges (VITEEE/KIITEE before VIT/KIIT college pages),
+// UG beats PG (NEET UG before NEET PG), featured beats non-featured.
+const searchRank = (q, name, other, isExam, featured) => {
+  const n = name.toLowerCase();
+  const tier = n === q ? 0 : n.startsWith(q) ? 1
+    : n.split(/[^a-z0-9]+/).some(w => w.startsWith(q)) ? 2
+    : n.includes(q) ? 3 : other.toLowerCase().includes(q) ? 4 : 99;
+  const variant = /\b(UG|Main)\b/.test(name) ? 0 : /\b(PG|Advanced)\b/.test(name) ? 2 : 1;
+  return [tier, isExam ? 0 : 1, variant, featured ? 0 : 1, name];
+};
+const cmpRank = (a, b) => {
+  for (let i = 0; i < 4; i++) if (a[i] !== b[i]) return a[i] - b[i];
+  return a[4].localeCompare(b[4]);
+};
 app.get('/api/search', (req, res) => {
   const q = String(req.query.q || '').trim().toLowerCase();
   if (q.length < 2) return res.json({ results: [] });
-  const score = name => name.toLowerCase().startsWith(q) ? 0 : name.toLowerCase().includes(q) ? 1 : 2;
-  const exams = allExams().filter(e => `${e.name} ${e.category} ${e.course}`.toLowerCase().includes(q))
-    .map(e => ({ name: e.name, sub: e.category + ' exam', type: 'Exam', url: `/exams/${e.slug}`, s: score(e.name) }));
-  const colleges = allColleges().filter(c => `${c.name} ${c.city} ${c.state}`.toLowerCase().includes(q))
-    .map(c => ({ name: c.name, sub: `${c.city}, ${c.state}`, type: 'College', url: `/colleges/${c.slug}`, s: score(c.name) }));
-  const results = [...exams, ...colleges].sort((a, b) => a.s - b.s || a.name.localeCompare(b.name)).slice(0, 8);
+  const exams = allExams()
+    .map(e => ({ name: e.name, sub: e.category + ' exam', type: 'Exam', url: `/exams/${e.slug}`,
+      _r: searchRank(q, e.name, `${e.category} ${e.course}`, true, e.featured) }));
+  const colleges = allColleges()
+    .map(c => ({ name: c.name, sub: `${c.city}, ${c.state}`, type: 'College', url: `/colleges/${c.slug}`,
+      _r: searchRank(q, c.name, `${c.city} ${c.state}`, false, c.featured) }));
+  const results = [...exams, ...colleges].filter(x => x._r[0] < 99)
+    .sort((a, b) => cmpRank(a._r, b._r)).slice(0, 8)
+    .map(({ _r, ...x }) => x); // never leak the internal score/rank
   res.json({ results });
 });
 app.get('/api/health', (req, res) => res.json({ ok: true, service: 'admission-arena-portal' }));
+const SITE_BASE = (process.env.SITE_URL || 'https://admission-arena-portal-production.up.railway.app').replace(/\/$/, '');
+const FAVICON_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" rx="20" fill="#0a1f44"/><text x="50" y="68" font-size="54" text-anchor="middle" fill="#ffffff" font-family="Arial, sans-serif" font-weight="bold">A</text><circle cx="82" cy="82" r="11" fill="#f97316"/></svg>`;
+app.get('/favicon.ico', (req, res) => res.type('image/svg+xml').set('Cache-Control', 'public, max-age=604800').send(FAVICON_SVG));
+app.get('/favicon.svg', (req, res) => res.type('image/svg+xml').set('Cache-Control', 'public, max-age=604800').send(FAVICON_SVG));
 
 // ---------- Homepage ----------
 app.get('/', (req, res) => {
@@ -141,8 +163,12 @@ app.get('/', (req, res) => {
 // ---------- Search (exams, colleges, FAQs) ----------
 app.get('/search', (req, res) => {
   const q = String(req.query.q || '').trim().toLowerCase();
-  const exams = allExams().filter(e => !q || `${e.name} ${e.category} ${e.course} ${e.authority}`.toLowerCase().includes(q));
-  const colleges = allColleges().filter(c => !q || `${c.name} ${c.city} ${c.courses}`.toLowerCase().includes(q));
+  const exams = allExams().filter(e => !q || `${e.name} ${e.category} ${e.course} ${e.authority}`.toLowerCase().includes(q))
+    .sort((a, b) => cmpRank(searchRank(q, a.name, `${a.category} ${a.course}`, true, a.featured),
+                             searchRank(q, b.name, `${b.category} ${b.course}`, true, b.featured)));
+  const colleges = allColleges().filter(c => !q || `${c.name} ${c.city} ${c.courses}`.toLowerCase().includes(q))
+    .sort((a, b) => cmpRank(searchRank(q, a.name, `${a.city} ${a.state}`, false, a.featured),
+                             searchRank(q, b.name, `${b.city} ${b.state}`, false, b.featured)));
   let faqs = [];
   if (q) {
     faqs = siteFaqs.filter(f => `${f.q} ${f.a}`.toLowerCase().includes(q));
@@ -190,7 +216,8 @@ app.get('/exams', (req, res) => {
         <option value="open" ${status==='open'?'selected':''}>Application Open</option>
         <option value="announced" ${status==='announced'?'selected':''}>Dates Announced</option>
         <option value="counselling" ${status==='counselling'?'selected':''}>Counselling Ongoing</option>
-        <option value="awaiting" ${status==='awaiting'?'selected':''}>Notification Awaited</option></select>
+        <option value="awaiting" ${status==='awaiting'?'selected':''}>Notification Awaited</option>
+        <option value="expected" ${status==='expected'?'selected':''}>Tentative / Expected</option></select>
       <button class="btn small" type="submit">Filter</button>
     </form>
     <div class="grid c3">${exams.map(examCard).join('') || '<p>No examinations match this filter.</p>'}</div>
@@ -260,12 +287,24 @@ app.get('/calendar', (req, res) => {
   if (category) events = events.filter(x => x.exam.category === category);
   if (status) events = events.filter(x => x.exam.status === status);
   if (month) events = events.filter(x => x.month === month);
-  events.sort((a, b) => (a.month || '').localeCompare(b.month || ''));
+  // Chronological within each month: first day number in the date text
+  // ("8–13 Apr" -> 8, "By 1st week of Jan" -> 1, "20, 21, ... Jan" -> 20).
+  const eventDay = d => {
+    const wk = String(d.date).match(/(\d+)(?:st|nd|rd|th)?\s+week/i);
+    if (wk) return (parseInt(wk[1], 10) - 1) * 7 + 1;
+    const nums = String(d.date).match(/\d+/g) || [];
+    const day = nums.map(Number).find(n => n >= 1 && n <= 31);
+    return day || 99;
+  };
+  events.sort((a, b) => (a.month || '').localeCompare(b.month || '')
+    || eventDay(a) - eventDay(b) || a.exam.name.localeCompare(b.exam.name));
   const months = [...new Set(allExams().flatMap(e => parseDates(e).map(d => d.month)))].sort();
   const byMonth = {};
   for (const ev of events) (byMonth[ev.month] ||= []).push(ev);
   const monthName = m => new Date(m + '-02').toLocaleString('en-IN', { month: 'long', year: 'numeric' });
-  const awaiting = allExams().filter(e => e.status === 'awaiting');
+  const awaiting = allExams().filter(e => e.status === 'awaiting'
+    && (!category || e.category === category)
+    && (!status || status === 'awaiting') && !month);
   const body = `${crumbs([['Home','/'],['Exam Calendar']])}
   <div class="wrap"><div class="page-hero"><div class="wrap">
     <h1>Entrance Examination Calendar</h1>
@@ -275,13 +314,13 @@ app.get('/calendar', (req, res) => {
     <form class="filters" method="get">
       <select name="category"><option value="">All Categories</option>${CATEGORIES.map(([n]) => `<option ${category===n?'selected':''}>${n}</option>`).join('')}</select>
       <select name="month"><option value="">All Months</option>${months.map(m => `<option value="${m}" ${month===m?'selected':''}>${monthName(m)}</option>`).join('')}</select>
-      <select name="status"><option value="">All Status</option><option value="open" ${status==='open'?'selected':''}>Application Open</option><option value="announced" ${status==='announced'?'selected':''}>Dates Announced</option><option value="counselling" ${status==='counselling'?'selected':''}>Counselling Ongoing</option></select>
+      <select name="status"><option value="">All Status</option><option value="open" ${status==='open'?'selected':''}>Application Open</option><option value="announced" ${status==='announced'?'selected':''}>Dates Announced</option><option value="counselling" ${status==='counselling'?'selected':''}>Counselling Ongoing</option><option value="expected" ${status==='expected'?'selected':''}>Tentative / Expected</option><option value="awaiting" ${status==='awaiting'?'selected':''}>Notification Awaited</option></select>
       <button class="btn small">Filter</button>
     </form>
     ${Object.keys(byMonth).length ? Object.entries(byMonth).map(([m, evs]) => `
       <h3 class="month-head">📅 ${monthName(m)}</h3>
-      <div class="table-wrap"><table><tr><th>Examination</th><th>Event</th><th>Date</th><th>Status</th></tr>
-      ${evs.map(ev => `<tr><td><a href="/exams/${ev.exam.slug}"><b>${esc(ev.exam.name)}</b></a></td><td>${esc(ev.event)}</td><td>${esc(ev.date)}</td><td>${statusBadge(ev.exam.status)}</td></tr>`).join('')}
+      <div class="table-wrap"><table class="cal-table"><tr><th>Examination</th><th>Event</th><th>Date</th><th>Status</th></tr>
+      ${evs.map(ev => `<tr><td><a href="/exams/${ev.exam.slug}"><b>${esc(ev.exam.name)}</b></a></td><td>${esc(ev.event)}</td><td>${esc(ev.date)}</td><td>${/\(held\)|\(declared\)/i.test(ev.date) ? statusBadge('held') : /expected|tentative/i.test(`${ev.event} ${ev.date}`) ? statusBadge('expected') : statusBadge(ev.exam.status)}</td></tr>`).join('')}
       </table></div>`).join('') : '<div class="notice">No officially announced events match this filter.</div>'}
     <h3 class="month-head">⏳ Official Notification Awaited</h3>
     <p class="meta" style="margin-bottom:14px">These examinations have not published current-cycle dates yet. We will update the calendar only after the official notice.</p>
@@ -437,7 +476,8 @@ app.get('/predictor', (req, res) => {
             <option value="wbjee" ${!isJee ? 'selected' : ''}>WBJEE</option>
             <option value="jee-main" ${isJee ? 'selected' : ''}>JEE Main</option></select></div>
           <div class="field"><label>Your ${isJee ? 'JEE Main CRL Rank' : 'WBJEE Rank'}</label><input type="number" name="rank" min="1" required value="${rank > 0 ? rank : ''}" placeholder="${isJee ? 'e.g. 8000' : 'e.g. 15000'}"></div>
-          <div class="field"><label>Category</label><select name="category">${['General','OBC','SC','ST','EWS','TFW'].map(x => `<option ${category===x?'selected':''}>${x}</option>`).join('')}</select></div>
+          <div class="field"><label>Your Category (results use General/Open data)</label><select name="category">${['General','OBC','SC','ST','EWS','TFW'].map(x => `<option ${category===x?'selected':''}>${x}</option>`).join('')}</select>
+          <p class="meta">Our verified dataset has General/Open closing ranks only, so every result below is based on General data. For OBC/SC/ST/EWS/TFW the actual closing ranks are usually more relaxed — treat these results as conservative.</p></div>
           <div class="field"><label>Preferred Branch</label><select name="branch">${(isJee ? ['CSE'] : ['CSE','IT','ECE','Electrical','Mechanical','Civil']).map(b => `<option ${branch===b?'selected':''}>${b}</option>`).join('')}</select>
           ${isJee ? '<p class="meta">JEE dataset currently covers CSE (plus IIIT Allahabad IT). Other branches coming soon.</p>' : ''}</div>
         </div>
@@ -446,7 +486,8 @@ app.get('/predictor', (req, res) => {
     </div>
     ${isJee ? `<div class="notice blue" style="max-width:760px"><b>JEE Advanced / IIT note:</b> IITs do not admit through JEE Main rank. You must qualify JEE Main, appear in JEE Advanced, and join JoSAA counselling with your JEE Advanced rank. Famous private colleges like <a href="/colleges/kiit-bhubaneswar">KIIT</a>, <a href="/colleges/vit-vellore">VIT</a>, <a href="/colleges/srm-ist">SRM</a> and <a href="/colleges/bits-pilani">BITS</a> admit through their own exams (KIITEE, VITEEE, SRMJEEE, BITSAT) — see their college pages.</div>` : ''}
     ${results !== null ? `<h2 style="color:var(--navy);margin:32px 0 6px">Colleges possible at ${examName} rank ${rank.toLocaleString('en-IN')} (${esc(branch)})</h2>
-      <p class="meta" style="margin-bottom:16px">Based on ${dataNote} ${category !== 'General' ? 'Reserved-category closing ranks are usually higher (more relaxed) — treat this General list as a conservative guide.' : ''} ${isJee ? 'Home State quota closing ranks at NITs are usually higher than Other State.' : ''}</p>
+      <div class="notice" style="max-width:900px"><b>Limited dataset — please read:</b> this predictor only covers the colleges and branches in our verified dataset (${isJee ? 'NIT/IIIT CSE, plus IIIT Allahabad IT, from JoSAA 2025 Round 6' : 'selected West Bengal colleges from WBJEE 2026 Round 3'}). A college missing here does <b>not</b> mean you cannot get it — other colleges, branches, rounds and quotas are not in this dataset yet.</div>
+      <p class="meta" style="margin-bottom:16px">Based on ${dataNote} You selected category: <b>${esc(category)}</b>. The closing ranks used are <b>General/Open data for every category</b>${category !== 'General' ? ' — reserved-category (OBC/SC/ST/EWS/TFW) closing ranks are usually higher (more relaxed), so this list is a conservative guide for you, not your exact category cutoff' : ''}. ${isJee ? 'Home State quota closing ranks at NITs are usually higher than Other State.' : ''}</p>
       ${results.length ? `<div class="table-wrap"><table><tr><th>College</th><th>Branch</th><th>Closing Rank</th><th>Year / Round</th><th>Category / Quota</th><th>Location</th><th></th></tr>
         ${results.map(r => `<tr><td><a href="/colleges/${r.college_slug}"><b>${esc(r.college_name)}</b></a></td><td>${esc(r.branch)}</td>
           <td><span class="rank-big" style="font-size:1.1rem">${r.closing_rank.toLocaleString('en-IN')}</span></td>
@@ -500,36 +541,58 @@ app.get('/faq', (req, res) => {
 });
 
 // ---------- Enquiry ----------
-app.get('/enquiry', (req, res) => {
+// Valid Indian mobile: optional +91 / 91 / 0 prefix, then 10 digits starting 6-9.
+const normaliseIndianMobile = v => {
+  let d = String(v || '').replace(/[\s()-]/g, '');
+  if (d.startsWith('+91')) d = d.slice(3);
+  else if (/^91\d{10}$/.test(d)) d = d.slice(2);
+  else if (/^0\d{10}$/.test(d)) d = d.slice(1);
+  return /^[6-9]\d{9}$/.test(d) ? d : null;
+};
+function enquiryPage(res, { values = {}, error = '', done = false, status = 200 } = {}) {
+  const v = k => esc(values[k] || '');
+  const quals = ['Class 10','Class 12','12th Pass','Diploma','Graduate','Other'];
   const body = `${crumbs([['Home','/'],['Enquiry']])}
   <section class="block"><div class="wrap" style="max-width:760px">
     <div class="sec-head"><div><p class="kicker">Free Guidance</p><h2>Student Enquiry Form</h2>
     <p>Fill this form and our counsellor will contact you on WhatsApp. Your details are used only for admission guidance.</p></div></div>
-    ${req.query.done ? '<div class="success">✅ Thank you! Your enquiry has been saved. We will contact you on WhatsApp shortly. For faster help, message us now.</div>' : ''}
+    ${done ? '<div class="success">✅ Thank you! Your enquiry has been saved. We will contact you on WhatsApp shortly. For faster help, message us now.</div>' : ''}
+    ${error ? `<div class="error" role="alert">⚠️ ${esc(error)} Your filled details are kept below — please correct and submit again.</div>` : ''}
     <div class="card"><form method="post" action="/enquiry">
       <div class="grid c2">
-        <div class="field"><label>Student Name *</label><input name="name" required></div>
-        <div class="field"><label>WhatsApp Number *</label><input name="whatsapp" type="tel" required pattern="[0-9+ -]{10,15}"></div>
-        <div class="field"><label>Current Qualification</label><select name="qualification"><option>Class 10</option><option>Class 12</option><option>12th Pass</option><option>Diploma</option><option>Graduate</option><option>Other</option></select></div>
-        <div class="field"><label>Preferred Course</label><input name="course" placeholder="e.g. B.Tech CSE"></div>
-        <div class="field"><label>Entrance Examination</label><input name="exam" placeholder="e.g. WBJEE / JEE Main / NEET"></div>
-        <div class="field"><label>State</label><input name="state" placeholder="e.g. West Bengal"></div>
-        <div class="field"><label>Rank (if available)</label><input name="rank" placeholder="e.g. 15000"></div>
+        <div class="field"><label>Student Name *</label><input name="name" required value="${v('name')}"></div>
+        <div class="field"><label>WhatsApp Number * (10-digit Indian mobile)</label><input name="whatsapp" type="tel" inputmode="tel" autocomplete="tel" required pattern="[+0-9 -]{10,15}" title="Enter a valid 10-digit Indian mobile number" placeholder="e.g. 9876543210" value="${v('whatsapp')}"></div>
+        <div class="field"><label>Current Qualification</label><select name="qualification"><option value="" ${!values.qualification ? 'selected' : ''}>Select qualification</option>${quals.map(q => `<option ${values.qualification === q ? 'selected' : ''}>${q}</option>`).join('')}</select></div>
+        <div class="field"><label>Preferred Course</label><input name="course" placeholder="e.g. B.Tech CSE" value="${v('course')}"></div>
+        <div class="field"><label>Entrance Examination</label><input name="exam" placeholder="e.g. WBJEE / JEE Main / NEET" value="${v('exam')}"></div>
+        <div class="field"><label>State</label><input name="state" placeholder="e.g. West Bengal" value="${v('state')}"></div>
+        <div class="field"><label>Rank (if available)</label><input name="rank" placeholder="e.g. 15000" value="${v('rank')}"></div>
       </div>
-      <div class="field"><label>Your Query</label><textarea name="query" rows="4" placeholder="Tell us what you need help with..."></textarea></div>
-      <div class="field"><label style="font-weight:500"><input type="checkbox" name="consent" value="1" required style="width:auto"> I agree that Admission Arena may contact me on WhatsApp regarding admission guidance. See <a href="/privacy">Privacy Policy</a>.</label></div>
+      <div class="field"><label>Your Query</label><textarea name="query" rows="4" placeholder="Tell us what you need help with...">${v('query')}</textarea></div>
+      <div class="field"><label style="font-weight:500"><input type="checkbox" name="consent" value="1" required style="width:auto" ${values.consent ? 'checked' : ''}> I agree that Admission Arena may contact me on WhatsApp regarding admission guidance. See <a href="/privacy">Privacy Policy</a>.</label></div>
       <button class="btn" type="submit">Submit Enquiry</button>
       ${waBtn('enquiry', 'Hello Admission Arena, I need admission guidance.', 'Or Chat Directly on WhatsApp', 'btn wa')}
     </form></div>
   </div></section>`;
-  res.send(layout({ title: 'Free Admission Guidance Enquiry', path: '/enquiry',
+  res.status(status).send(layout({ title: 'Free Admission Guidance Enquiry', path: '/enquiry',
     desc: 'Submit a free enquiry for BTech, MBBS and university admission guidance. Admission Arena counsellors respond on WhatsApp.', body }));
-});
+}
+app.get('/enquiry', (req, res) => enquiryPage(res, { done: !!req.query.done }));
 app.post('/enquiry', (req, res) => {
-  const b = req.body;
-  if (!b.name || !b.whatsapp || !b.consent) return res.redirect('/enquiry');
+  const b = req.body || {};
+  const values = { name: b.name || '', whatsapp: b.whatsapp || '', qualification: b.qualification || '',
+    course: b.course || '', exam: b.exam || '', state: b.state || '', rank: b.rank || '',
+    query: b.query || '', consent: b.consent || '' };
+  if (!String(b.name || '').trim())
+    return enquiryPage(res, { values, status: 400, error: 'Please enter the student name.' });
+  const mobile = normaliseIndianMobile(b.whatsapp);
+  if (!mobile)
+    return enquiryPage(res, { values, status: 400,
+      error: 'Please enter a valid 10-digit Indian WhatsApp number (starting with 6, 7, 8 or 9; +91 is optional).' });
+  if (!b.consent)
+    return enquiryPage(res, { values, status: 400, error: 'Please tick the consent box so we may contact you on WhatsApp.' });
   db.prepare('INSERT INTO enquiries (name,whatsapp,qualification,course,exam,state,rank,query,consent) VALUES (?,?,?,?,?,?,?,?,1)')
-    .run(b.name, b.whatsapp, b.qualification || '', b.course || '', b.exam || '', b.state || '', b.rank || '', b.query || '');
+    .run(String(b.name).trim(), mobile, b.qualification || '', b.course || '', b.exam || '', b.state || '', b.rank || '', b.query || '');
   res.redirect('/enquiry?done=1');
 });
 
@@ -567,9 +630,10 @@ simple('/disclaimer', 'Disclaimer', 'Admission Arena disclaimer — information 
    <li>Fee and placement figures are shown only where verified from official/NIRF sources and may change; confirm with the institute before admission.</li></ul>`);
 
 // ---------- SEO ----------
-app.get('/robots.txt', (req, res) => res.type('text/plain').send('User-agent: *\nAllow: /\nDisallow: /admin\nSitemap: /sitemap.xml\n'));
+app.get('/robots.txt', (req, res) => res.type('text/plain')
+  .send(`User-agent: *\nAllow: /\nDisallow: /admin\nSitemap: ${SITE_BASE}/sitemap.xml\n`));
 app.get('/sitemap.xml', (req, res) => {
-  const base = `${req.protocol}://${req.get('host')}`;
+  const base = SITE_BASE; // always absolute https, never the proxy's http
   const urls = ['/', '/exams', '/calendar', '/west-bengal', '/colleges', '/predictor', '/resources', '/faq', '/enquiry', '/about', '/contact',
     ...allExams().map(e => `/exams/${e.slug}`), ...allColleges().map(c => `/colleges/${c.slug}`)];
   res.type('application/xml').send(`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map(u => `<url><loc>${base}${u}</loc></url>`).join('\n')}\n</urlset>`);
@@ -647,7 +711,7 @@ const examForm = (e = {}) => `<div class="card"><form method="post" action="/adm
     <div class="field"><label>Name *</label><input name="name" required value="${esc(e.name || '')}"></div>
     <div class="field"><label>Slug *</label><input name="slug" required value="${esc(e.slug || '')}" placeholder="e.g. wbjee"></div>
     <div class="field"><label>Category</label><select name="category">${CATEGORIES.map(([n]) => `<option ${e.category===n?'selected':''}>${n}</option>`).join('')}</select></div>
-    <div class="field"><label>Status</label><select name="status">${['awaiting','announced','open','counselling','closed','result'].map(s => `<option ${e.status===s?'selected':''}>${s}</option>`).join('')}</select></div>
+    <div class="field"><label>Status</label><select name="status">${['awaiting','announced','open','counselling','closed','result','expected'].map(s => `<option ${e.status===s?'selected':''}>${s}</option>`).join('')}</select></div>
     <div class="field"><label>Conducting Authority</label><input name="authority" value="${esc(e.authority || '')}"></div>
     <div class="field"><label>Official Website</label><input name="official_website" value="${esc(e.official_website || '')}"></div>
     <div class="field"><label>Source URL (verification)</label><input name="source_url" value="${esc(e.source_url || '')}"></div>
