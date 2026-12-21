@@ -1,0 +1,1 @@
+{"name":"admission-arena-portal","version":"1.0.0","description":"Admission Arena — Indian Entrance Examination & Admission Portal","main":"server/index.js","scripts":{"start":"node server/index.js","seed":"node server/seed.js"},"engines":{"node":">=22.5"},"dependencies":{"express":"^4.19.2"}}

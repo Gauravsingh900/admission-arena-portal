@@ -1,0 +1,69 @@
+const { DatabaseSync } = require('node:sqlite');
+const path = require('path');
+const fs = require('fs');
+const seed = require('../data/seed-data');
+const verified = require('../data/verified-updates');
+
+const DB_PATH = process.env.DB_PATH || path.join(__dirname, '..', 'data', 'portal.db');
+fs.mkdirSync(path.dirname(DB_PATH), { recursive: true });
+const db = new DatabaseSync(DB_PATH);
+db.exec('PRAGMA journal_mode=WAL;');
+
+db.exec(`
+CREATE TABLE IF NOT EXISTS exams (
+  id INTEGER PRIMARY KEY AUTOINCREMENT, slug TEXT UNIQUE NOT NULL, name TEXT NOT NULL,
+  category TEXT NOT NULL, authority TEXT, official_website TEXT, course TEXT, intro TEXT,
+  eligibility TEXT, pattern TEXT, syllabus TEXT, counselling TEXT, application_fee TEXT,
+  status TEXT DEFAULT 'awaiting', dates TEXT DEFAULT '[]', verification_status TEXT,
+  last_verified TEXT, source_note TEXT, source_url TEXT, featured INTEGER DEFAULT 0
+);
+CREATE TABLE IF NOT EXISTS colleges (
+  id INTEGER PRIMARY KEY AUTOINCREMENT, slug TEXT UNIQUE NOT NULL, name TEXT NOT NULL,
+  city TEXT, state TEXT, location TEXT, official_website TEXT, established TEXT, intro TEXT,
+  courses TEXT, admission_routes TEXT, eligibility TEXT, fees TEXT, placement TEXT, featured INTEGER DEFAULT 0
+);
+CREATE TABLE IF NOT EXISTS cutoffs (
+  id INTEGER PRIMARY KEY AUTOINCREMENT, college_slug TEXT NOT NULL, exam TEXT NOT NULL,
+  branch TEXT NOT NULL, closing_rank INTEGER NOT NULL, year INTEGER, round TEXT, category TEXT, quota TEXT
+);
+CREATE TABLE IF NOT EXISTS enquiries (
+  id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT, whatsapp TEXT, qualification TEXT, course TEXT,
+  exam TEXT, state TEXT, rank TEXT, query TEXT, consent INTEGER DEFAULT 0, created_at TEXT DEFAULT CURRENT_TIMESTAMP
+);
+CREATE TABLE IF NOT EXISTS wa_clicks (
+  id INTEGER PRIMARY KEY AUTOINCREMENT, context TEXT, page TEXT, created_at TEXT DEFAULT CURRENT_TIMESTAMP
+);
+CREATE TABLE IF NOT EXISTS updates (
+  id INTEGER PRIMARY KEY AUTOINCREMENT, title TEXT, body TEXT, exam_slug TEXT, kind TEXT, published TEXT
+);
+`);
+
+function seedAll(force = false) {
+  const count = db.prepare('SELECT COUNT(*) c FROM exams').get().c;
+  if (count > 0 && !force) return false;
+  if (force) db.exec('DELETE FROM exams; DELETE FROM colleges; DELETE FROM cutoffs; DELETE FROM updates;');
+  const insExam = db.prepare(`INSERT INTO exams (slug,name,category,authority,official_website,course,intro,eligibility,pattern,syllabus,counselling,application_fee,status,dates,verification_status,last_verified,source_note,source_url,featured)
+    VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`);
+  for (const raw of seed.exams) {
+    const e = { ...raw, ...(verified.exams[raw.slug] || {}) };
+    insExam.run(e.slug, e.name, e.category, e.authority, e.official_website, e.course, e.intro,
+      e.eligibility, e.pattern, e.syllabus, e.counselling, e.application_fee, e.status,
+      JSON.stringify(e.dates || []), e.verification_status, e.last_verified, e.source_note,
+      e.source_url || e.official_website, e.featured || 0);
+  }
+  const insCol = db.prepare(`INSERT INTO colleges (slug,name,city,state,location,official_website,established,intro,courses,admission_routes,eligibility,fees,placement,featured)
+    VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)`);
+  for (const raw of seed.colleges) {
+    const c = { ...raw, ...(verified.colleges[raw.slug] || {}) };
+    insCol.run(c.slug, c.name, c.city, c.state, c.location, c.official_website, c.established,
+      c.intro, c.courses, c.admission_routes, c.eligibility, c.fees, c.placement, c.featured || 0);
+  }
+  const insCut = db.prepare('INSERT INTO cutoffs (college_slug,exam,branch,closing_rank,year,round,category,quota) VALUES (?,?,?,?,?,?,?,?)');
+  for (const c of seed.cutoffs) insCut.run(c.college_slug, c.exam, c.branch, c.closing_rank, c.year, c.round, c.category, c.quota);
+  const insUpd = db.prepare('INSERT INTO updates (title,body,exam_slug,kind,published) VALUES (?,?,?,?,?)');
+  for (const u of [...verified.updates, ...seed.updates]) insUpd.run(u.title, u.body, u.exam_slug, u.kind, u.published);
+  return true;
+}
+seedAll(false);
+
+module.exports = { db, seedAll };

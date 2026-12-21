@@ -1,0 +1,5 @@
+node_modules/
+data/portal.db*
+.env
+screenshots/
+*.log
