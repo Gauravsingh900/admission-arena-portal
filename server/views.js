@@ -47,15 +47,16 @@ function layout({ title, desc, path = '/', body, schema = '' }) {
 <meta property="og:title" content="${esc(title)} | Admission Arena">
 <meta property="og:description" content="${esc(desc)}">
 <meta property="og:type" content="website">
-<link rel="icon" type="image/svg+xml" href="/favicon.svg">
-<link rel="shortcut icon" href="/favicon.ico">
-<link rel="stylesheet" href="/css/style.css?v=20261221-socialfix">
+<link rel="icon" type="image/png" href="/img/logo.png">
+<link rel="shortcut icon" type="image/png" href="/img/logo.png">
+<link rel="apple-touch-icon" href="/img/logo.png">
+<link rel="stylesheet" href="/css/style.css?v=20261221-logo">
 ${schema}
 </head><body>
 <div class="topbar"><div class="wrap"><span class="topbar-tag">🎓 Your Complete Guide to College Admissions</span>
 <span class="topbar-right"><a class="wa-topbtn" href="${waLink('topbar','Hello Admission Arena, I need admission guidance.')}" target="_blank" rel="noopener">💬 WhatsApp: 8240227815</a>${socialLinks('social-row compact')}</span></div></div>
 <header class="site"><div class="wrap nav">
-<a class="logo" href="/"><span class="logo-badge">AA</span><span>Admission Arena<small>EXAMS • CUTOFFS • COUNSELLING</small></span></a>
+<a class="logo" href="/"><img class="logo-badge logo-img" src="/img/logo.png" alt="Admission Arena logo" width="52" height="52"><span>Admission Arena<small>EXAMS • CUTOFFS • COUNSELLING</small></span></a>
 <nav>
 <a href="/exams">Exams</a><a href="/calendar">Calendar</a><a href="/west-bengal">West Bengal</a>
 <a href="/colleges">Colleges</a><a href="/predictor">Predictor</a><a href="/resources">Resources</a>
@@ -65,7 +66,7 @@ ${schema}
 <div class="rainbow"></div><main>${body}</main>
 <footer class="site"><div class="wrap">
 <div class="foot-grid">
-<div><h4>Admission Arena</h4><p style="font-size:.93rem">Your Complete Guide to College Admissions. Accurate entrance exam, cutoff, fees and counselling information for students across India — with personal guidance on WhatsApp when you need it.</p>
+<div><h4 style="display:flex;align-items:center;gap:10px"><img class="logo-img" src="/img/logo.png" alt="Admission Arena logo" width="40" height="40" style="width:40px;height:40px">Admission Arena</h4><p style="font-size:.93rem">Your Complete Guide to College Admissions. Accurate entrance exam, cutoff, fees and counselling information for students across India — with personal guidance on WhatsApp when you need it.</p>
 <p style="margin-top:12px">${waBtn('footer','Hello Admission Arena, I visited your website and need admission guidance.','WhatsApp 8240227815','btn wa small')}</p>
 <p style="margin-top:10px;font-size:.93rem">✉️ Email: ${emailLink()}</p>
 <h4 style="margin-top:20px">Follow Admission Arena</h4>${socialLinks('social-row footer-social')}</div>

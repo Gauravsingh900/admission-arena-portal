@@ -64,8 +64,8 @@ app.get('/api/search', (req, res) => {
 });
 app.get('/api/health', (req, res) => res.json({ ok: true, service: 'admission-arena-portal' }));
 const SITE_BASE = (process.env.SITE_URL || 'https://admission-arena-portal-production.up.railway.app').replace(/\/$/, '');
-const FAVICON_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" rx="20" fill="#0a1f44"/><text x="50" y="68" font-size="54" text-anchor="middle" fill="#ffffff" font-family="Arial, sans-serif" font-weight="bold">A</text><circle cx="82" cy="82" r="11" fill="#f97316"/></svg>`;
-app.get('/favicon.ico', (req, res) => res.type('image/svg+xml').set('Cache-Control', 'public, max-age=604800').send(FAVICON_SVG));
+const FAVICON_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><image href="/img/logo.png" width="100" height="100"/></svg>`;
+app.get('/favicon.ico', (req, res) => res.redirect(301, '/img/logo.png'));
 app.get('/favicon.svg', (req, res) => res.type('image/svg+xml').set('Cache-Control', 'public, max-age=604800').send(FAVICON_SVG));
 
 // ---------- Homepage ----------
