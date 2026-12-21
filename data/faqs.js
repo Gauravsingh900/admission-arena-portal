@@ -78,7 +78,7 @@ const siteFaqs = [
   { q:'Is management quota admission safe?', a:'Management quota is a legitimate route only when done through the institute under state rules, with eligibility, rank requirements and proper receipts. Never pay cash to unknown agents promising guaranteed admission. Verify directly with the institute — Admission Arena can help you check.' },
   { q:'When should I start preparing for entrance exams?', a:'For JEE/WBJEE/NEET, Class 11 is the ideal start, but focused Class 12 preparation with previous-year questions still works for many state and private exams. Tell us your class and target exam on WhatsApp for a realistic plan.' },
   { q:'Does Admission Arena charge for guidance?', a:'Initial guidance on WhatsApp is free — ask your question and we will explain your options. Any paid service, if applicable, is explained clearly before you decide. No hidden charges.' },
-  { q:'How do I contact Admission Arena?', a:'Message us on WhatsApp at 8240227815 or use the enquiry form on this website. Share your exam, rank/marks, preferred branch and budget for faster, personalised guidance.' },
+  { q:'How do I contact Admission Arena?', a:'Message us on WhatsApp at 8240227815 (fastest), email gauravsingh03nov@gmail.com, or use the enquiry form on this website. Share your exam, rank/marks, preferred branch and budget for faster, personalised guidance.' },
 ];
 
 module.exports = { examFaqs, collegeFaqs, siteFaqs };

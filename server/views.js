@@ -1,4 +1,7 @@
 const WA = '918240227815';
+const EMAIL = 'gauravsingh03nov@gmail.com';
+const emailLink = (label = EMAIL, subject = 'Admission guidance enquiry') =>
+  `<a href="mailto:${EMAIL}?subject=${encodeURIComponent(subject)}">${esc(label)}</a>`;
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const waLink = (ctx, msg) => `/wa?ctx=${encodeURIComponent(ctx)}&msg=${encodeURIComponent(msg)}`;
 const waBtn = (ctx, msg, label = 'Chat on WhatsApp', cls = 'btn wa') =>
@@ -64,13 +67,14 @@ ${schema}
 <div class="foot-grid">
 <div><h4>Admission Arena</h4><p style="font-size:.93rem">Your Complete Guide to College Admissions. Accurate entrance exam, cutoff, fees and counselling information for students across India — with personal guidance on WhatsApp when you need it.</p>
 <p style="margin-top:12px">${waBtn('footer','Hello Admission Arena, I visited your website and need admission guidance.','WhatsApp 8240227815','btn wa small')}</p>
+<p style="margin-top:10px;font-size:.93rem">✉️ Email: ${emailLink()}</p>
 <h4 style="margin-top:20px">Follow Admission Arena</h4>${socialLinks('social-row footer-social')}</div>
 <div><h4>Popular Exams</h4><a href="/exams/wbjee">WBJEE</a><a href="/exams/jee-main">JEE Main</a><a href="/exams/neet-ug">NEET UG</a><a href="/exams/cuet-ug">CUET UG</a><a href="/exams/kiitee">KIITEE</a><a href="/exams">All Examinations</a></div>
 <div><h4>Colleges & Predictor</h4><a href="/west-bengal">WB Admission Portal</a><a href="/colleges">College Directory</a><a href="/predictor">WBJEE Predictor</a><a href="/predictor?exam=jee-main">JEE Main Predictor</a><a href="/colleges/kiit-bhubaneswar">KIIT</a><a href="/colleges/vit-vellore">VIT Vellore</a><a href="/colleges/heritage-institute-of-technology">Heritage Institute</a></div>
 <div><h4>Company</h4><a href="/about">About Us</a><a href="/contact">Contact</a><a href="/faq">Student FAQ</a><a href="/privacy">Privacy Policy</a><a href="/disclaimer">Disclaimer</a><a href="/admin">Admin Login</a></div>
 </div>
 <div class="foot-bottom"><span>© ${new Date().getFullYear()} Admission Arena. Information is verified from official sources; always confirm dates and fees on the official exam/college website.</span>
-<span>WhatsApp: 8240227815</span></div>
+<span>WhatsApp: 8240227815 · Email: ${emailLink()}</span></div>
 </div></footer>
 <a class="wa-float" href="${waLink('float','Hello Admission Arena, I visited your website and need admission guidance.')}" target="_blank" rel="noopener" aria-label="Chat on WhatsApp">💬</a>
 <script src="/js/main.js?v=20261221-socialfix"></script>
@@ -117,4 +121,4 @@ const ctaBand = (ctx, heading, text, msg) => `<section class="block"><div class=
 <div><h2>${esc(heading)}</h2><p>${esc(text)}</p></div>
 <div>${waBtn(ctx, msg, 'Contact Admission Arena on WhatsApp')}</div></div></div></section>`;
 
-module.exports = { layout, crumbs, examCard, collegeCard, faqBlock, faqSchema, ctaBand, esc, waBtn, waLink, statusBadge, WA, searchForm, socialLinks, SOCIALS };
+module.exports = { layout, crumbs, examCard, collegeCard, faqBlock, faqSchema, ctaBand, esc, waBtn, waLink, statusBadge, WA, EMAIL, emailLink, searchForm, socialLinks, SOCIALS };

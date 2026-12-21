@@ -3,7 +3,7 @@ const path = require('path');
 const crypto = require('crypto');
 require('./materialize-images');
 const { db } = require('./db');
-const { layout, crumbs, examCard, collegeCard, faqBlock, faqSchema, ctaBand, esc, waBtn, statusBadge, searchForm, socialLinks } = require('./views');
+const { layout, crumbs, examCard, collegeCard, faqBlock, faqSchema, ctaBand, esc, waBtn, EMAIL, emailLink, statusBadge, searchForm, socialLinks } = require('./views');
 const { examFaqs, collegeFaqs, siteFaqs } = require('../data/faqs');
 
 const app = express();
@@ -151,6 +151,7 @@ app.get('/', (req, res) => {
     <p style="color:var(--muted)">Choosing a college is not just an admission — it is a future decision. Admission Arena assists students and parents with examination selection, college and branch selection, counselling choice filling, eligibility understanding and complete admission procedures, based on verified data: cutoffs, fees, placements and return on investment.</p>
     <p style="margin-top:18px">${waBtn('home-intro', 'Hello Admission Arena, I visited your website and need guidance regarding college admission.', 'Chat on WhatsApp — 8240227815')}
     <a class="btn ghost" href="/enquiry">Fill Enquiry Form</a></p>
+    <p style="margin-top:12px;color:var(--muted)">Prefer email? Write to us at ${emailLink()} — WhatsApp is fastest for admission guidance.</p>
     <p style="margin-top:18px;font-weight:700;color:var(--navy)">Follow us for daily admission updates:</p>
     <div style="margin-top:10px">${socialLinks()}</div></div>
     <img src="/img/hero/students3.jpg" alt="Students on a college campus" style="border-radius:20px;height:320px;width:100%;object-fit:cover">
@@ -555,7 +556,7 @@ function enquiryPage(res, { values = {}, error = '', done = false, status = 200 
   const body = `${crumbs([['Home','/'],['Enquiry']])}
   <section class="block"><div class="wrap" style="max-width:760px">
     <div class="sec-head"><div><p class="kicker">Free Guidance</p><h2>Student Enquiry Form</h2>
-    <p>Fill this form and our counsellor will contact you on WhatsApp. Your details are used only for admission guidance.</p></div></div>
+    <p>Fill this form and our counsellor will contact you on WhatsApp. Your details are used only for admission guidance. Prefer email? Write to ${emailLink()}.</p></div></div>
     ${done ? '<div class="success">✅ Thank you! Your enquiry has been saved. We will contact you on WhatsApp shortly. For faster help, message us now.</div>' : ''}
     ${error ? `<div class="error" role="alert">⚠️ ${esc(error)} Your filled details are kept below — please correct and submit again.</div>` : ''}
     <div class="card"><form method="post" action="/enquiry">
@@ -606,19 +607,21 @@ simple('/about', 'About Admission Arena', 'About Admission Arena — educational
    <p>Students visit Admission Arena to find accurate information about entrance examinations, application forms, important dates, eligibility, syllabus, results, counselling and college admissions. When confusion arises — which exam, which college, which branch, how counselling works — our counsellors help personally on WhatsApp.</p>
    <h2>What we help with</h2><ul><li>Examination selection and application guidance</li><li>College and branch selection based on rank, budget and career goals</li><li>Counselling choice filling and seat allotment guidance</li><li>Understanding eligibility, fees and admission procedures</li><li>West Bengal admissions: WBJEE, JENPAS, JELET and college directory</li></ul>
    <h2>Our accuracy promise</h2><p>We never invent examination dates or fees. Every record shows its verification status and last-verified date, and unconfirmed information is clearly marked “Official Notification Awaited” with a link to the official source.</p>
-   <p>${waBtn('about', 'Hello Admission Arena, I want to know about your admission guidance.', 'Talk to Admission Arena')}</p>`);
+   <p>${waBtn('about', 'Hello Admission Arena, I want to know about your admission guidance.', 'Talk to Admission Arena')}</p>
+   <p>You can also email us at ${emailLink()}.</p>`);
 
-simple('/contact', 'Contact Admission Arena', 'Contact Admission Arena on WhatsApp at 8240227815 for admission guidance.',
+simple('/contact', 'Contact Admission Arena', `Contact Admission Arena on WhatsApp at 8240227815 or by email at ${EMAIL} for admission guidance.`,
   `<h2>Contact Us</h2>
    <p>The fastest way to reach Admission Arena is WhatsApp. Share your exam, rank or marks, preferred course and budget for personalised guidance.</p>
    <p>${waBtn('contact', 'Hello Admission Arena, I need admission guidance.', 'WhatsApp: 8240227815')}</p>
+   <p style="margin-top:16px"><b>Email:</b> ${emailLink()}</p>
    <p style="margin-top:16px">Prefer a form? Use the <a href="/enquiry">Student Enquiry Form</a> and we will contact you.</p>
    <p>Primary service area: West Bengal (Kolkata, Howrah and surrounding areas). Students from all over India are welcome.</p>`);
 
 simple('/privacy', 'Privacy Policy', 'Admission Arena privacy policy — how student enquiry data is used and protected.',
   `<h2>Privacy Policy</h2>
    <p>Admission Arena collects only the information you submit through the enquiry form (name, WhatsApp number, qualification, course preference, examination, state, rank and query) with your consent, solely to provide admission guidance.</p>
-   <ul><li>Your data is never sold to third parties.</li><li>We contact you only regarding admission guidance you requested.</li><li>WhatsApp button clicks are counted anonymously for analytics; message content stays between you and us on WhatsApp.</li><li>You may ask us to delete your enquiry data anytime on WhatsApp.</li></ul>
+   <ul><li>Your data is never sold to third parties.</li><li>We contact you only regarding admission guidance you requested.</li><li>WhatsApp button clicks are counted anonymously for analytics; message content stays between you and us on WhatsApp.</li><li>You may ask us to delete your enquiry data anytime on WhatsApp or by email at ${emailLink()}.</li></ul>
    <p>External links on this site go to official examination and college websites, which have their own privacy policies.</p>`);
 
 simple('/disclaimer', 'Disclaimer', 'Admission Arena disclaimer — information accuracy, historical cutoffs and no admission guarantee.',
