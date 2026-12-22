@@ -78,6 +78,16 @@ seedAll(false);
     insCut.run(c.college_slug, c.exam, c.branch, c.closing_rank, c.year, c.round, c.category, c.quota);
   // Narrow corrections for DBs seeded before these fixes (never touches admin data beyond these).
   db.prepare("UPDATE exams SET status='expected' WHERE slug='cat' AND status='announced' AND verification_status LIKE '%Result Awaited%'").run();
+  // BITSAT 2027 registration opening revised 21 -> 23 Dec 2026 (official BITS
+  // site, verified 22 Dec 2026). Only touches rows still showing the old date.
+  const bitsat = verified.exams['bitsat'];
+  db.prepare("UPDATE exams SET dates=?, source_note=?, last_verified=? WHERE slug='bitsat' AND dates LIKE '%21 Dec 2026%'")
+    .run(JSON.stringify(bitsat.dates), bitsat.source_note, bitsat.last_verified);
+  if (!db.prepare("SELECT 1 FROM updates WHERE exam_slug='bitsat' AND published='2026-12-22'").get()) {
+    const u = verified.updates.find(x => x.exam_slug === 'bitsat' && x.published === '2026-12-22');
+    if (u) db.prepare('INSERT INTO updates (title,body,exam_slug,kind,published) VALUES (?,?,?,?,?)')
+      .run(u.title, u.body, u.exam_slug, u.kind, u.published);
+  }
   db.prepare("UPDATE exams SET source_note=REPLACE(source_note,'Dates below are','Dates above are') WHERE slug='jee-main'").run();
   // Broken official links found in crawl audit (old NTA URLs 404).
   for (const [slug, oldUrl, newUrl] of [

@@ -61,9 +61,10 @@ module.exports = {
     },
     'bitsat': {
       status: 'announced', verification_status: 'Registration Announced — Brochure Awaited',
+      last_verified: '2026-12-22',
       source_url: 'https://admissions.bits-pilani.ac.in',
-      source_note: 'BITSAT 2027 registration was announced to open by 21 Dec 2026 on the BITS admissions portal. Exam dates, fee and brochure are awaited — previous-cycle figures are not shown as confirmed.',
-      dates: [ { event:'Registration opens (announced)', date:'By 21 Dec 2026', month:'2026-12', type:'application' } ],
+      source_note: 'BITS Pilani announced on admissions.bits-pilani.ac.in that BITSAT 2027 applications for First Degree programmes (Pilani, Goa, Hyderabad) will open tentatively from 23 Dec 2026 (revised from 21 Dec 2026; verified 22 Dec 2026). Application last date, exam dates, fee and the BITSAT-2027 brochure are awaited — previous-cycle figures are not shown as confirmed.',
+      dates: [ { event:'Registration opens (tentative)', date:'23 Dec 2026', month:'2026-12', type:'application' } ],
     },
 
     'wbjee': {
@@ -144,6 +145,7 @@ module.exports = {
     },
   },
   updates: [
+    { title:'BITSAT 2027 registration now tentatively from 23 Dec 2026', body:'BITS Pilani has revised the BITSAT 2027 application opening to tentatively 23 December 2026 (earlier announced by 21 December) on admissions.bits-pilani.ac.in. Last date, exam dates, fee and brochure are awaited.', exam_slug:'bitsat', kind:'Application Open', published:'2026-12-22' },
     { title:'KIITEE 2027 applications open, no application fee', body:'KIITEE 2027 Phase 1: apply by 8 April 2027, exam 16–20 April 2027 (tentative). Phase 2: apply by 30 May 2027, exam 4–6 June 2027. No application fee. Apply only on kiitee.kiit.ac.in.', exam_slug:'kiitee', kind:'Application Open', published:'2026-12-21' },
     { title:'SRMJEEE 2027 applications open in two phases', body:'SRMJEEE 2027 Phase 1: apply by 2 April 2027, exam 17–18 April 2027. Phase 2: apply by 4 June 2027, exam 19–20 June 2027. Fee ₹1,400 per phase.', exam_slug:'srmjeee', kind:'Application Open', published:'2026-12-21' },
     { title:'JEE Advanced 2027 on 23 May 2027', body:'IIT Delhi will conduct JEE Advanced 2027 on 23 May 2027. Registration dates and brochure are awaited on jeeadv.ac.in.', exam_slug:'jee-advanced', kind:'Exam Dates', published:'2026-12-21' },
