@@ -592,8 +592,20 @@ app.post('/enquiry', (req, res) => {
       error: 'Please enter a valid 10-digit Indian WhatsApp number (starting with 6, 7, 8 or 9; +91 is optional).' });
   if (!b.consent)
     return enquiryPage(res, { values, status: 400, error: 'Please tick the consent box so we may contact you on WhatsApp.' });
+  const enquiry = { name: String(b.name).trim(), whatsapp: mobile, qualification: b.qualification || '',
+    course: b.course || '', exam: b.exam || '', state: b.state || '', rank: b.rank || '', query: b.query || '' };
   db.prepare('INSERT INTO enquiries (name,whatsapp,qualification,course,exam,state,rank,query,consent) VALUES (?,?,?,?,?,?,?,?,1)')
-    .run(String(b.name).trim(), mobile, b.qualification || '', b.course || '', b.exam || '', b.state || '', b.rank || '', b.query || '');
+    .run(enquiry.name, enquiry.whatsapp, enquiry.qualification, enquiry.course, enquiry.exam, enquiry.state, enquiry.rank, enquiry.query);
+  // Email backup: hosting disk can reset on redeploy, so every enquiry is also
+  // emailed to Admission Arena's inbox where it cannot be lost. Fire-and-forget;
+  // a mail failure never blocks the student's submission.
+  const backupEmail = process.env.ENQUIRY_EMAIL || 'gauravsingh03nov@gmail.com';
+  fetch(`https://formsubmit.co/ajax/${backupEmail}`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+    body: JSON.stringify({ _subject: `New Admission Arena enquiry: ${enquiry.name} (${enquiry.whatsapp})`,
+      _template: 'table', ...enquiry }),
+  }).catch(() => {});
   res.redirect('/enquiry?done=1');
 });
 

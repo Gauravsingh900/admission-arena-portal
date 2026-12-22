@@ -4,7 +4,12 @@ const fs = require('fs');
 const seed = require('../data/seed-data');
 const verified = require('../data/verified-updates');
 
-const DB_PATH = process.env.DB_PATH || path.join(__dirname, '..', 'data', 'portal.db');
+// Persistent storage: if a Railway volume is attached, Railway sets
+// RAILWAY_VOLUME_MOUNT_PATH and the DB lives there, surviving redeploys.
+const DB_PATH = process.env.DB_PATH
+  || (process.env.RAILWAY_VOLUME_MOUNT_PATH
+    ? path.join(process.env.RAILWAY_VOLUME_MOUNT_PATH, 'portal.db')
+    : path.join(__dirname, '..', 'data', 'portal.db'));
 fs.mkdirSync(path.dirname(DB_PATH), { recursive: true });
 const db = new DatabaseSync(DB_PATH);
 db.exec('PRAGMA journal_mode=WAL;');
