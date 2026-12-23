@@ -94,6 +94,24 @@ seedAll(false);
       .run(u.title, u.body, u.exam_slug, u.kind, u.published);
   }
   db.prepare("UPDATE exams SET source_note=REPLACE(source_note,'Dates below are','Dates above are') WHERE slug='jee-main'").run();
+  // 23 Dec 2026 verified corrections for DBs seeded earlier: CLAT UG
+  // counselling on hold, XAT one-day reopening, CMAT extension, CUET PG open.
+  for (const slug of ['clat','xat','cmat','cuet-pg']) {
+    const v = verified.exams[slug];
+    if (v && v.last_verified === '2026-12-23') {
+      db.prepare(`UPDATE exams SET status=?, verification_status=?, dates=?, source_note=?, source_url=?, last_verified=?,
+        application_fee=COALESCE(?,application_fee), counselling=COALESCE(?,counselling)
+        WHERE slug=? AND (last_verified IS NULL OR last_verified < '2026-12-23')`)
+        .run(v.status, v.verification_status, JSON.stringify(v.dates||[]), v.source_note, v.source_url, v.last_verified,
+             v.application_fee||null, v.counselling||null, slug);
+    }
+  }
+  for (const u of verified.updates.filter(x => x.published === '2026-12-23')) {
+    if (!db.prepare('SELECT 1 FROM updates WHERE title=?').get(u.title)) {
+      db.prepare('INSERT INTO updates (title,body,exam_slug,kind,published) VALUES (?,?,?,?,?)')
+        .run(u.title, u.body, u.exam_slug, u.kind, u.published);
+    }
+  }
   // Broken official links found in crawl audit (old NTA URLs 404).
   for (const [slug, oldUrl, newUrl] of [
     ['cmat', 'https://exams.nta.ac.in/CMAT', 'https://cmat.nta.nic.in'],

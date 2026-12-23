@@ -1,4 +1,4 @@
-// Verified current-cycle updates (checked 21 Dec 2026 against official
+// Verified current-cycle updates (checked 23 Dec 2026 against official
 // sources / reporting of official notices). Unconfirmed items stay AWAITING.
 module.exports = {
   exams: {
@@ -45,18 +45,18 @@ module.exports = {
       ],
     },
     'clat': {
-      status: 'counselling', verification_status: 'CLAT 2027 Result Declared — Counselling Open',
+      status: 'result', verification_status: 'CLAT 2027 Result Declared — UG Counselling On Hold',
+      last_verified: '2026-12-23',
       application_fee: 'CLAT 2027: ₹4,000 (General/OBC), ₹3,500 (SC/ST/BPL/PwD). Counselling registration fee ₹30,000 (General) / ₹20,000 (SC/ST/OBC/BC/EWS/PwD), refundable/adjustable as per rules.',
       eligibility: 'UG (5-year LL.B.): Class 12 with at least 45% (40% SC/ST/PwD); appearing students eligible; no upper age limit. PG (LL.M.): LL.B. with at least 50% (45% SC/ST/PwD).',
       pattern: 'Offline OMR test, 120 MCQs, 120 marks, 2 hours. +1 for correct, −0.25 for wrong. Sections: English, Current Affairs/GK, Legal Reasoning, Logical Reasoning, Quantitative Techniques.',
-      counselling: 'Centralised counselling by the Consortium of NLUs for invited candidates, in 5 rounds. Allotments: Round 1 on 7 Jan, Round 2 on 22 Jan, Round 3 on 5 Feb, Round 4 on 15 Mar, Round 5 on 29 Mar 2027.',
+      counselling: 'UG counselling registration is ON HOLD as per the Consortium of NLUs update dated 22 Dec 2026, pending legal proceedings over the answer key/results. Candidates who already registered and paid need not register again. A revised counselling calendar will be notified later on consortiumofnlus.ac.in. The earlier 18–28 Dec registration window and 7 Jan Round 1 allotment date are no longer in effect for UG. PG candidates should check the CLAT portal for their instructions.',
       source_url: 'https://consortiumofnlus.ac.in',
-      source_note: 'CLAT 2027 exam was held on 6 Dec 2026; result declared 18 Dec 2026; counselling registration 18–28 Dec 2026 on consortiumofnlus.ac.in.',
+      source_note: 'CLAT 2027 exam was held on 6 Dec 2026; result declared 18 Dec 2026. Consortium of NLUs update dated 22 Dec 2026: UG counselling registration is kept on hold pending legal proceedings; revised calendar awaited on consortiumofnlus.ac.in (verified 23 Dec 2026).',
       dates: [
         { event:'Examination', date:'6 Dec 2026 (held)', month:'2026-12', type:'exam' },
         { event:'Result', date:'18 Dec 2026 (declared)', month:'2026-12', type:'result' },
-        { event:'Counselling registration', date:'18 – 28 Dec 2026', month:'2026-12', type:'counselling' },
-        { event:'Round 1 allotment', date:'7 Jan 2027', month:'2027-01', type:'counselling' },
+        { event:'UG counselling registration', date:'On hold (Consortium update 22 Dec 2026); revised calendar awaited', month:'2026-12', type:'counselling' },
       ],
     },
     'bitsat': {
@@ -67,6 +67,44 @@ module.exports = {
       dates: [ { event:'Registration opens (tentative)', date:'23 Dec 2026', month:'2026-12', type:'application' } ],
     },
 
+    'xat': {
+      status: 'open', verification_status: 'Registration Reopened for One Day — 23 Dec 2026 Only',
+      last_verified: '2026-12-23',
+      application_fee: '₹2,300, plus ₹200 for each XLRI programme selected.',
+      source_url: 'https://xatonline.in',
+      source_note: 'XLRI announced XAT 2027 registration reopening for one day only on 23 Dec 2026 (12:00 AM–11:59 PM) on xatonline.in, after the earlier 11 Dec 2026 deadline. Exam: 3 Jan 2027, 2–5 PM. Test city for candidates registered on/before 11 Dec 2026 will show on the dashboard on the morning of 24 Dec 2026; admit cards shortly thereafter (official XAT site, verified 23 Dec 2026).',
+      dates: [
+        { event:'Registration reopened (one day only)', date:'23 Dec 2026, 12:00 AM – 11:59 PM', month:'2026-12', type:'application' },
+        { event:'Test city allotment (registered by 11 Dec)', date:'24 Dec 2026 (morning)', month:'2026-12', type:'admit-card' },
+        { event:'Examination', date:'3 Jan 2027, 2–5 PM', month:'2027-01', type:'exam' },
+      ],
+    },
+    'cmat': {
+      status: 'open', verification_status: 'Applications Open — Last Date Extended to 23 Dec 2026',
+      last_verified: '2026-12-23',
+      application_fee: '₹2,500 (General male); ₹1,250 (female / SC / ST / PwD / third gender), plus applicable charges. Late window carries an additional ₹500.',
+      source_url: 'https://cmat.nta.nic.in',
+      source_note: 'NTA public notice dated 20 Dec 2026 extended CMAT 2027 applications: form till 23 Dec 2026 (11:50 PM), fee till 24 Dec 2026 (11:50 PM), late submission with ₹500 late fee 25–28 Dec 2026, correction 29–31 Dec 2026, on cmat.nta.nic.in. Exam 11 Feb 2027 as per the CMAT 2027 Information Bulletin (tentative schedule; verified 23 Dec 2026).',
+      dates: [
+        { event:'Application last date (extended)', date:'23 Dec 2026, 11:50 PM', month:'2026-12', type:'application' },
+        { event:'Fee payment last date', date:'24 Dec 2026, 11:50 PM', month:'2026-12', type:'application' },
+        { event:'Late application (₹500 late fee)', date:'25 – 28 Dec 2026', month:'2026-12', type:'application' },
+        { event:'Correction window', date:'29 – 31 Dec 2026', month:'2026-12', type:'application' },
+        { event:'Examination (tentative)', date:'11 Feb 2027', month:'2027-02', type:'exam' },
+      ],
+    },
+    'cuet-pg': {
+      status: 'open', verification_status: 'Officially Announced — Applications Open',
+      last_verified: '2026-12-23',
+      official_website: 'https://www.nta.gov.in/exams/cuet-pg/', source_url: 'https://www.nta.gov.in/exams/cuet-pg/',
+      source_note: 'NTA public notice dated 21 Dec 2026: CUET (PG) 2027 applications 21 Dec 2026 – 11 Jan 2027 (11:50 PM), late submission with ₹500 late fee 12–15 Jan 2027, correction 16–18 Jan 2027, examination from 2 Mar 2027 onwards (tentative schedule) on nta.gov.in/exams/cuet-pg (verified 23 Dec 2026).',
+      dates: [
+        { event:'Application form', date:'21 Dec 2026 – 11 Jan 2027, 11:50 PM', month:'2026-12', type:'application' },
+        { event:'Late application (₹500 late fee)', date:'12 – 15 Jan 2027', month:'2027-01', type:'application' },
+        { event:'Correction window', date:'16 – 18 Jan 2027', month:'2027-01', type:'application' },
+        { event:'Examination (tentative)', date:'From 2 Mar 2027 onwards', month:'2027-03', type:'exam' },
+      ],
+    },
     'wbjee': {
       eligibility: 'As per WBJEE 2026 bulletin (2027 awaited): Indian citizen/OCI; passed or appearing in Class 12; minimum age 17. For engineering: at least 45% (40% reserved) in three AICTE-listed subjects taken together and at least 30% in English. Institute-specific criteria apply.',
       pattern: 'Offline OMR test, two papers on one day (2026 pattern): Paper 1 Mathematics 75 questions/100 marks; Paper 2 Physics 40 + Chemistry 40 questions/100 marks. Category-wise marking with negative marking for Category 1 and 2 questions.',
@@ -145,6 +183,10 @@ module.exports = {
     },
   },
   updates: [
+    { title:'CLAT 2027 UG counselling on hold', body:'Consortium of NLUs update dated 22 December 2026: CLAT 2027 UG counselling registration is kept on hold pending legal proceedings. Already-registered candidates need not register again. Revised calendar awaited on consortiumofnlus.ac.in.', exam_slug:'clat', kind:'Counselling', published:'2026-12-23' },
+    { title:'XAT 2027 registration reopened for one day only: 23 Dec', body:'XLRI has reopened XAT 2027 registration for one day only on 23 December 2026 (12:00 AM–11:59 PM) on xatonline.in. Fee ₹2,300 plus ₹200 per XLRI programme. Exam: 3 January 2027, 2–5 PM.', exam_slug:'xat', kind:'Application Open', published:'2026-12-23' },
+    { title:'CMAT 2027 last date today, 23 Dec (extended by NTA)', body:'NTA extended CMAT 2027 applications till 23 December 2026, 11:50 PM (fee till 24 Dec) on cmat.nta.nic.in. Late window with ₹500 fee: 25–28 December. Exam: 11 February 2027 (tentative).', exam_slug:'cmat', kind:'Application Open', published:'2026-12-23' },
+    { title:'CUET PG 2027 applications open till 11 Jan 2027', body:'NTA opened CUET (PG) 2027 applications on 21 December 2026; apply till 11 January 2027, 11:50 PM on nta.gov.in/exams/cuet-pg. Examination from 2 March 2027 onwards (tentative).', exam_slug:'cuet-pg', kind:'Application Open', published:'2026-12-23' },
     { title:'BITSAT 2027 registration now tentatively from 23 Dec 2026', body:'BITS Pilani has revised the BITSAT 2027 application opening to tentatively 23 December 2026 (earlier announced by 21 December) on admissions.bits-pilani.ac.in. Last date, exam dates, fee and brochure are awaited.', exam_slug:'bitsat', kind:'Application Open', published:'2026-12-22' },
     { title:'KIITEE 2027 applications open, no application fee', body:'KIITEE 2027 Phase 1: apply by 8 April 2027, exam 16–20 April 2027 (tentative). Phase 2: apply by 30 May 2027, exam 4–6 June 2027. No application fee. Apply only on kiitee.kiit.ac.in.', exam_slug:'kiitee', kind:'Application Open', published:'2026-12-21' },
     { title:'SRMJEEE 2027 applications open in two phases', body:'SRMJEEE 2027 Phase 1: apply by 2 April 2027, exam 17–18 April 2027. Phase 2: apply by 4 June 2027, exam 19–20 June 2027. Fee ₹1,400 per phase.', exam_slug:'srmjeee', kind:'Application Open', published:'2026-12-21' },
