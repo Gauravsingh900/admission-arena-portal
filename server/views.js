@@ -35,11 +35,17 @@ const STATUS = {
 };
 const statusBadge = s => { const [t, c] = STATUS[s] || STATUS.awaiting; return `<span class="badge ${c}">${t}</span>`; };
 
+// Google Analytics 4: set GA_MEASUREMENT_ID (G-XXXXXXXXXX) in Railway env
+// after creating the property in Gaurav's Google account; tag appears then.
+const GA_ID = /^G-[A-Z0-9]+$/.test(process.env.GA_MEASUREMENT_ID || '') ? process.env.GA_MEASUREMENT_ID : '';
+const gaTag = GA_ID ? `<script async src="https://www.googletagmanager.com/gtag/js?id=${GA_ID}"></script><script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag('js',new Date());gtag('config','${GA_ID}');</script>` : '';
+
 function layout({ title, desc, path = '/', body, schema = '' }) {
   return `<!DOCTYPE html>
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="google-site-verification" content="tB8a-nLxkwwIsQ1CwKBG836CgRhJQh5qeDGIXL_ncW0" />
+${gaTag}
 <title>${esc(title)} | Admission Arena</title>
 <meta name="description" content="${esc(desc)}">
 <link rel="canonical" href="https://admission-arena-portal-production.up.railway.app${esc(path)}">

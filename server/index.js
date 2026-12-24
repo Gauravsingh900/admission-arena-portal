@@ -12,6 +12,32 @@ app.use(express.urlencoded({ extended: true }));
 app.use(express.json());
 app.use(express.static(path.join(__dirname, '..', 'public'), { maxAge: '7d' }));
 
+// ---------- Visitor analytics (privacy-friendly, built-in) ----------
+// Counts page views + approx unique visitors per day. No cookies, no IP or
+// personal data stored: visitor is a one-way hash of day+IP+user-agent that
+// changes daily, so nobody can be tracked across days. Bots excluded.
+const BOT_UA = /bot|crawl|spider|slurp|bingpreview|facebookexternalhit|whatsapp|telegram|preview|monitor|uptime|curl|wget|python|headless/i;
+app.use((req, res, next) => {
+  try {
+    const ua = req.get('user-agent') || '';
+    if (req.method === 'GET' && !BOT_UA.test(ua)
+        && !/^\/(api|admin|wa|favicon|css|js|img|robots|sitemap)/.test(req.path)) {
+      const day = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
+      const ip = String(req.get('x-forwarded-for') || req.ip || '').split(',')[0].trim();
+      const visitor = crypto.createHash('sha256')
+        .update(`${day}|${ip}|${ua}|${process.env.ANALYTICS_SALT || 'admission-arena'}`)
+        .digest('hex').slice(0, 16);
+      let refHost = '';
+      try { refHost = new URL(req.get('referer') || '').hostname.replace(/^www\./, ''); } catch {}
+      if (refHost.includes('railway.app')) refHost = '';
+      const device = /mobile|android|iphone/i.test(ua) ? 'Mobile' : /tablet|ipad/i.test(ua) ? 'Tablet' : 'Desktop';
+      db.prepare('INSERT INTO pageviews (path,referrer_host,device,visitor_hash,day) VALUES (?,?,?,?,?)')
+        .run(req.path.slice(0, 200), refHost.slice(0, 100), device, visitor, day);
+    }
+  } catch {}
+  next();
+});
+
 const CATEGORIES = [
   ['Engineering', '⚙️', 'JEE, WBJEE, BITSAT, VITEEE and state engineering exams'],
   ['Medical', '🩺', 'NEET UG/PG and nursing & allied health entrances'],
@@ -633,7 +659,7 @@ simple('/contact', 'Contact Admission Arena', `Contact Admission Arena on WhatsA
 simple('/privacy', 'Privacy Policy', 'Admission Arena privacy policy — how student enquiry data is used and protected.',
   `<h2>Privacy Policy</h2>
    <p>Admission Arena collects only the information you submit through the enquiry form (name, WhatsApp number, qualification, course preference, examination, state, rank and query) with your consent, solely to provide admission guidance.</p>
-   <ul><li>Your data is never sold to third parties.</li><li>We contact you only regarding admission guidance you requested.</li><li>WhatsApp button clicks are counted anonymously for analytics; message content stays between you and us on WhatsApp.</li><li>You may ask us to delete your enquiry data anytime on WhatsApp or by email at ${emailLink()}.</li></ul>
+   <ul><li>Your data is never sold to third parties.</li><li>We contact you only regarding admission guidance you requested.</li><li>WhatsApp button clicks are counted anonymously for analytics; message content stays between you and us on WhatsApp.</li><li>Website visits are counted anonymously (page, device type, referring site) with no cookies and no IP addresses stored, only to understand which information students need.</li><li>You may ask us to delete your enquiry data anytime on WhatsApp or by email at ${emailLink()}.</li></ul>
    <p>External links on this site go to official examination and college websites, which have their own privacy policies.</p>`);
 
 simple('/disclaimer', 'Disclaimer', 'Admission Arena disclaimer — information accuracy, historical cutoffs and no admission guarantee.',
@@ -688,6 +714,18 @@ app.get('/admin', guard, (req, res) => {
   };
   const enquiries = db.prepare('SELECT * FROM enquiries ORDER BY id DESC LIMIT 20').all();
   const waByCtx = db.prepare('SELECT context, COUNT(*) c FROM wa_clicks GROUP BY context ORDER BY c DESC LIMIT 10').all();
+  const todayIST = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
+  const pvStats = days => db.prepare(`SELECT COUNT(*) views, COUNT(DISTINCT visitor_hash || day) visitors
+    FROM pageviews WHERE day >= date(?, '-' || ? || ' days')`).get(todayIST, days - 1);
+  const pvToday = pvStats(1), pv7 = pvStats(7), pv30 = pvStats(30);
+  const topPages = db.prepare(`SELECT path, COUNT(*) c FROM pageviews
+    WHERE day >= date(?, '-29 days') GROUP BY path ORDER BY c DESC LIMIT 10`).all(todayIST);
+  const topRefs = db.prepare(`SELECT referrer_host h, COUNT(*) c FROM pageviews
+    WHERE day >= date(?, '-29 days') AND referrer_host <> '' GROUP BY referrer_host ORDER BY c DESC LIMIT 10`).all(todayIST);
+  const byDevice = db.prepare(`SELECT device, COUNT(*) c FROM pageviews
+    WHERE day >= date(?, '-29 days') GROUP BY device ORDER BY c DESC`).all(todayIST);
+  const daily = db.prepare(`SELECT day, COUNT(*) views, COUNT(DISTINCT visitor_hash) visitors
+    FROM pageviews GROUP BY day ORDER BY day DESC LIMIT 14`).all();
   res.send(layout({ title: 'Admin Dashboard', desc: 'Admin', body: `<section class="block"><div class="wrap">
     <div class="sec-head"><div><h2>Admin Dashboard</h2><p>Manage examinations, colleges, enquiries and WhatsApp leads.</p></div>
     <div class="admin-bar"><a class="btn small" href="/admin/exams">Manage Exams</a>
@@ -699,6 +737,22 @@ app.get('/admin', guard, (req, res) => {
       <div class="card stat-card"><b>${counts.enquiries}</b>Enquiries</div>
       <div class="card stat-card"><b>${counts.wa}</b>WhatsApp Clicks</div>
     </div>
+    <h3 style="color:var(--navy);margin:30px 0 12px">👥 Website Visitors</h3>
+    <div class="grid c4">
+      <div class="card stat-card"><b>${pvToday.visitors}</b>Visitors Today (${pvToday.views} page views)</div>
+      <div class="card stat-card"><b>${pv7.visitors}</b>Visitors Last 7 Days (${pv7.views} views)</div>
+      <div class="card stat-card"><b>${pv30.visitors}</b>Visitors Last 30 Days (${pv30.views} views)</div>
+      <div class="card stat-card"><b>${byDevice.map(d => `${esc(d.device)} ${d.c}`).join(' · ') || '—'}</b>Device (30 days)</div>
+    </div>
+    <div class="grid c2" style="margin-top:16px">
+      <div class="table-wrap"><table><tr><th>Top Pages (30 days)</th><th>Views</th></tr>
+      ${topPages.map(r => `<tr><td>${esc(r.path)}</td><td>${r.c}</td></tr>`).join('') || '<tr><td colspan="2">No visits recorded yet</td></tr>'}</table></div>
+      <div class="table-wrap"><table><tr><th>Came From (30 days)</th><th>Views</th></tr>
+      ${topRefs.map(r => `<tr><td>${esc(r.h)}</td><td>${r.c}</td></tr>`).join('') || '<tr><td colspan="2">Direct / no referrer yet</td></tr>'}</table></div>
+    </div>
+    <div class="table-wrap" style="margin-top:16px"><table><tr><th>Day</th><th>Visitors</th><th>Page Views</th></tr>
+    ${daily.map(r => `<tr><td>${esc(r.day)}</td><td>${r.visitors}</td><td>${r.views}</td></tr>`).join('') || '<tr><td colspan="3">Counting started — check back tomorrow</td></tr>'}</table></div>
+    <p class="meta" style="margin-top:8px">Anonymous counting: no cookies, no IP addresses stored. Counts reset if the server redeploys without a Railway volume.</p>
     <h3 style="color:var(--navy);margin:30px 0 12px">WhatsApp clicks by placement</h3>
     <div class="table-wrap"><table><tr><th>Placement</th><th>Clicks</th></tr>
     ${waByCtx.map(r => `<tr><td>${esc(r.context)}</td><td>${r.c}</td></tr>`).join('') || '<tr><td colspan="2">No clicks yet</td></tr>'}</table></div>
