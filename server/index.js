@@ -625,7 +625,7 @@ app.post('/enquiry', (req, res) => {
   // Email backup: hosting disk can reset on redeploy, so every enquiry is also
   // emailed to Admission Arena's inbox where it cannot be lost. Fire-and-forget;
   // a mail failure never blocks the student's submission.
-  const backupEmail = process.env.ENQUIRY_EMAIL || 'gauravsingh03nov@gmail.com';
+  const backupEmail = 'gaurav90072@gmail.com'; // enquiry backup inbox (public contact email stays in views.js)
   fetch(`https://formsubmit.co/ajax/${backupEmail}`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
