@@ -1,4 +1,4 @@
-// Verified current-cycle updates (checked 23 Dec 2026 against official
+// Verified current-cycle updates (checked 24 Dec 2026 against official
 // sources / reporting of official notices). Unconfirmed items stay AWAITING.
 module.exports = {
   exams: {
@@ -33,15 +33,16 @@ module.exports = {
       ],
     },
     'cat': {
-      status: 'expected', verification_status: 'CAT 2026 Exam Held — Result Awaited',
+      status: 'result', verification_status: 'CAT 2026 Result Declared — Scorecard Live',
+      last_verified: '2026-12-24',
       application_fee: 'CAT 2026: ₹2,700 (General/EWS/NC-OBC), ₹1,350 (SC/ST/PwBD). CAT 2027 fee will be in its notification.',
       eligibility: 'Bachelor degree with at least 50% marks (45% for SC/ST/PwBD) from a recognised university, or equivalent professional qualification. Final-year students can apply provisionally. No age limit.',
       pattern: 'Computer Based Test, 120 minutes with 40 minutes per section and no section switching: Verbal Ability & Reading Comprehension, Data Interpretation & Logical Reasoning, Quantitative Ability. MCQ +3/−1, TITA +3/0.',
       source_url: 'https://iimcat.ac.in',
-      source_note: 'CAT 2026 was conducted by IIM Indore on 29 Nov 2026. Result is expected by the first week of January 2027 as per the bulletin; exact date awaited. CAT 2027 notification awaited.',
+      source_note: 'CAT 2026 was conducted by IIM Indore on 29 Nov 2026. Result declared 23 Dec 2026 (official media release dated 23 Dec 2026 on iimcat.ac.in, verified 24 Dec 2026): scorecard login is live on iimcat.ac.in; 12 candidates scored 100 percentile; 2.84 lakh registered and 2.44 lakh appeared. IIMs will shortlist as per their own admission policies. CAT 2027 notification awaited.',
       dates: [
         { event:'CAT 2026 examination', date:'29 Nov 2026 (held)', month:'2026-11', type:'exam' },
-        { event:'CAT 2026 result (expected)', date:'By 1st week of Jan 2027', month:'2027-01', type:'result' },
+        { event:'CAT 2026 result', date:'23 Dec 2026 (declared)', month:'2026-12', type:'result' },
       ],
     },
     'clat': {
@@ -68,11 +69,11 @@ module.exports = {
     },
 
     'xat': {
-      status: 'open', verification_status: 'Registration Reopened for One Day — 23 Dec 2026 Only',
-      last_verified: '2026-12-23',
+      status: 'closed', verification_status: 'Registration Closed — Test City Allotment 24 Dec, Exam 3 Jan 2027',
+      last_verified: '2026-12-24',
       application_fee: '₹2,300, plus ₹200 for each XLRI programme selected.',
       source_url: 'https://xatonline.in',
-      source_note: 'XLRI announced XAT 2027 registration reopening for one day only on 23 Dec 2026 (12:00 AM–11:59 PM) on xatonline.in, after the earlier 11 Dec 2026 deadline. Exam: 3 Jan 2027, 2–5 PM. Test city for candidates registered on/before 11 Dec 2026 will show on the dashboard on the morning of 24 Dec 2026; admit cards shortly thereafter (official XAT site, verified 23 Dec 2026).',
+      source_note: 'XLRI reopened XAT 2027 registration for one day only on 23 Dec 2026 (12:00 AM–11:59 PM) on xatonline.in, after the earlier 11 Dec 2026 deadline; registration is now closed. Exam: 3 Jan 2027, 2–5 PM. Test city for candidates registered on/before 11 Dec 2026 shows on the dashboard from the morning of 24 Dec 2026; admit cards shortly thereafter, exact date awaited (official XAT site, verified 24 Dec 2026).',
       dates: [
         { event:'Registration reopened (one day only)', date:'23 Dec 2026, 12:00 AM – 11:59 PM', month:'2026-12', type:'application' },
         { event:'Test city allotment (registered by 11 Dec)', date:'24 Dec 2026 (morning)', month:'2026-12', type:'admit-card' },
@@ -80,11 +81,11 @@ module.exports = {
       ],
     },
     'cmat': {
-      status: 'open', verification_status: 'Applications Open — Last Date Extended to 23 Dec 2026',
-      last_verified: '2026-12-23',
+      status: 'open', verification_status: 'Regular Form Closed — Fee till 24 Dec, Late Window 25–28 Dec',
+      last_verified: '2026-12-24',
       application_fee: '₹2,500 (General male); ₹1,250 (female / SC / ST / PwD / third gender), plus applicable charges. Late window carries an additional ₹500.',
       source_url: 'https://cmat.nta.nic.in',
-      source_note: 'NTA public notice dated 20 Dec 2026 extended CMAT 2027 applications: form till 23 Dec 2026 (11:50 PM), fee till 24 Dec 2026 (11:50 PM), late submission with ₹500 late fee 25–28 Dec 2026, correction 29–31 Dec 2026, on cmat.nta.nic.in. Exam 11 Feb 2027 as per the CMAT 2027 Information Bulletin (tentative schedule; verified 23 Dec 2026).',
+      source_note: 'NTA public notice dated 20 Dec 2026 extended CMAT 2027 applications: form till 23 Dec 2026 (11:50 PM), fee till 24 Dec 2026 (11:50 PM), late submission with ₹500 late fee 25–28 Dec 2026, correction 29–31 Dec 2026, on cmat.nta.nic.in. Exam 11 Feb 2027 as per the CMAT 2027 Information Bulletin (tentative schedule; verified 24 Dec 2026).',
       dates: [
         { event:'Application last date (extended)', date:'23 Dec 2026, 11:50 PM', month:'2026-12', type:'application' },
         { event:'Fee payment last date', date:'24 Dec 2026, 11:50 PM', month:'2026-12', type:'application' },
@@ -183,6 +184,9 @@ module.exports = {
     },
   },
   updates: [
+    { title:'CAT 2026 result declared, scorecard live', body:'IIM Indore declared the CAT 2026 result on 23 December 2026. Download your scorecard from the CAT 2026 Score Card Login on iimcat.ac.in. 12 candidates scored 100 percentile; 2.44 lakh candidates appeared. IIM shortlists will follow as per each IIM admission policy.', exam_slug:'cat', kind:'Result', published:'2026-12-24' },
+    { title:'XAT 2027 test city allotment today, 24 Dec', body:'XAT 2027 registration is closed. Candidates registered on or before 11 December 2026 can see their allotted test city on the dashboard at xatonline.in from the morning of 24 December 2026. Admit cards will follow shortly; exam is on 3 January 2027, 2–5 PM.', exam_slug:'xat', kind:'Admit Card', published:'2026-12-24' },
+    { title:'CMAT 2027 fee payment last day today, 24 Dec', body:'CMAT 2027 regular applications closed on 23 December 2026; fee payment is open till 24 December 2026, 11:50 PM on cmat.nta.nic.in. Late applications with ₹500 late fee: 25–28 December. Correction window: 29–31 December. Exam: 11 February 2027 (tentative).', exam_slug:'cmat', kind:'Application Open', published:'2026-12-24' },
     { title:'CLAT 2027 UG counselling on hold', body:'Consortium of NLUs update dated 22 December 2026: CLAT 2027 UG counselling registration is kept on hold pending legal proceedings. Already-registered candidates need not register again. Revised calendar awaited on consortiumofnlus.ac.in.', exam_slug:'clat', kind:'Counselling', published:'2026-12-23' },
     { title:'XAT 2027 registration reopened for one day only: 23 Dec', body:'XLRI has reopened XAT 2027 registration for one day only on 23 December 2026 (12:00 AM–11:59 PM) on xatonline.in. Fee ₹2,300 plus ₹200 per XLRI programme. Exam: 3 January 2027, 2–5 PM.', exam_slug:'xat', kind:'Application Open', published:'2026-12-23' },
     { title:'CMAT 2027 last date today, 23 Dec (extended by NTA)', body:'NTA extended CMAT 2027 applications till 23 December 2026, 11:50 PM (fee till 24 Dec) on cmat.nta.nic.in. Late window with ₹500 fee: 25–28 December. Exam: 11 February 2027 (tentative).', exam_slug:'cmat', kind:'Application Open', published:'2026-12-23' },
