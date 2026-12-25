@@ -1,4 +1,4 @@
-// Verified current-cycle updates (checked 24 Dec 2026 against official
+// Verified current-cycle updates (checked 25 Dec 2026 against official
 // sources / reporting of official notices). Unconfirmed items stay AWAITING.
 module.exports = {
   exams: {
@@ -61,31 +61,32 @@ module.exports = {
       ],
     },
     'bitsat': {
-      status: 'announced', verification_status: 'Registration Announced — Brochure Awaited',
-      last_verified: '2026-12-22',
+      status: 'announced', verification_status: 'Registration Delayed — Form Not Yet Live, Revised Date Awaited',
+      last_verified: '2026-12-25',
       source_url: 'https://admissions.bits-pilani.ac.in',
-      source_note: 'BITS Pilani announced on admissions.bits-pilani.ac.in that BITSAT 2027 applications for First Degree programmes (Pilani, Goa, Hyderabad) will open tentatively from 23 Dec 2026 (revised from 21 Dec 2026; verified 22 Dec 2026). Application last date, exam dates, fee and the BITSAT-2027 brochure are awaited — previous-cycle figures are not shown as confirmed.',
-      dates: [ { event:'Registration opens (tentative)', date:'23 Dec 2026', month:'2026-12', type:'application' } ],
+      source_note: 'BITS Pilani announced on admissions.bits-pilani.ac.in that BITSAT 2027 applications for First Degree programmes (Pilani, Goa, Hyderabad) would open tentatively by 23 Dec 2026 (revised from 21 Dec 2026). The form had not gone live by 24 Dec 2026 and BITS has not announced a revised opening date (official First Degree page, checked 25 Dec 2026). Application last date, exam dates, fee and the BITSAT-2027 brochure are awaited — previous-cycle figures are not shown as confirmed.',
+      dates: [ { event:'Registration opens', date:'Delayed — revised date awaited (tentative was 23 Dec 2026)', month:'2026-12', type:'application' } ],
     },
 
     'xat': {
-      status: 'closed', verification_status: 'Registration Closed — Test City Allotment 24 Dec, Exam 3 Jan 2027',
-      last_verified: '2026-12-24',
+      status: 'closed', verification_status: 'Admit Card Available — Exam 3 Jan 2027',
+      last_verified: '2026-12-25',
       application_fee: '₹2,300, plus ₹200 for each XLRI programme selected.',
       source_url: 'https://xatonline.in',
-      source_note: 'XLRI reopened XAT 2027 registration for one day only on 23 Dec 2026 (12:00 AM–11:59 PM) on xatonline.in, after the earlier 11 Dec 2026 deadline; registration is now closed. Exam: 3 Jan 2027, 2–5 PM. Test city for candidates registered on/before 11 Dec 2026 shows on the dashboard from the morning of 24 Dec 2026; admit cards shortly thereafter, exact date awaited (official XAT site, verified 24 Dec 2026).',
+      source_note: 'XLRI reopened XAT 2027 registration for one day only on 23 Dec 2026 (12:00 AM–11:59 PM) on xatonline.in, after the earlier 11 Dec 2026 deadline; registration is now closed. Exam: 3 Jan 2027, 2–5 PM. Test city for candidates registered on/before 11 Dec 2026 shows on the dashboard from the morning of 24 Dec 2026; admit card is now available for download on xatonline.in (official XAT homepage banner and Download Admit Card login, verified 25 Dec 2026; login with XAT ID and date of birth in DDMMYYYY format).',
       dates: [
         { event:'Registration reopened (one day only)', date:'23 Dec 2026, 12:00 AM – 11:59 PM', month:'2026-12', type:'application' },
         { event:'Test city allotment (registered by 11 Dec)', date:'24 Dec 2026 (morning)', month:'2026-12', type:'admit-card' },
+        { event:'Admit card', date:'Available for download (verified 25 Dec 2026)', month:'2026-12', type:'admit-card' },
         { event:'Examination', date:'3 Jan 2027, 2–5 PM', month:'2027-01', type:'exam' },
       ],
     },
     'cmat': {
-      status: 'open', verification_status: 'Regular Form Closed — Fee till 24 Dec, Late Window 25–28 Dec',
-      last_verified: '2026-12-24',
+      status: 'open', verification_status: 'Late Window Open 25–28 Dec (₹500) — Correction 29–31 Dec',
+      last_verified: '2026-12-25',
       application_fee: '₹2,500 (General male); ₹1,250 (female / SC / ST / PwD / third gender), plus applicable charges. Late window carries an additional ₹500.',
       source_url: 'https://cmat.nta.nic.in',
-      source_note: 'NTA public notice dated 20 Dec 2026 extended CMAT 2027 applications: form till 23 Dec 2026 (11:50 PM), fee till 24 Dec 2026 (11:50 PM), late submission with ₹500 late fee 25–28 Dec 2026, correction 29–31 Dec 2026, on cmat.nta.nic.in. Exam 11 Feb 2027 as per the CMAT 2027 Information Bulletin (tentative schedule; verified 24 Dec 2026).',
+      source_note: 'NTA public notice dated 20 Dec 2026 extended CMAT 2027 applications: form till 23 Dec 2026 (11:50 PM), fee till 24 Dec 2026 (11:50 PM), late submission with ₹500 late fee 25–28 Dec 2026, correction 29–31 Dec 2026, on cmat.nta.nic.in. Regular form and fee deadlines have passed; the late window is now open (verified 25 Dec 2026). Exam 11 Feb 2027 as per the CMAT 2027 Information Bulletin (tentative schedule).',
       dates: [
         { event:'Application last date (extended)', date:'23 Dec 2026, 11:50 PM', month:'2026-12', type:'application' },
         { event:'Fee payment last date', date:'24 Dec 2026, 11:50 PM', month:'2026-12', type:'application' },
@@ -184,6 +185,9 @@ module.exports = {
     },
   },
   updates: [
+    { title:'XAT 2027 admit card available for download', body:'XLRI has made the XAT 2027 admit card available on xatonline.in (verified 25 December 2026). Download it from the Download Admit Card login using your XAT ID and date of birth (DDMMYYYY). Exam: 3 January 2027, 2–5 PM.', exam_slug:'xat', kind:'Admit Card', published:'2026-12-25' },
+    { title:'CMAT 2027 late application window open till 28 Dec', body:'CMAT 2027 late applications with ₹500 late fee are open from 25 to 28 December 2026 (11:50 PM) on cmat.nta.nic.in. Correction window: 29–31 December. Exam: 11 February 2027 (tentative).', exam_slug:'cmat', kind:'Application Open', published:'2026-12-25' },
+    { title:'BITSAT 2027 form delayed, revised date awaited', body:'The BITSAT 2027 application form had not gone live by 24 December 2026, after the tentative 23 December opening announced on admissions.bits-pilani.ac.in. BITS has not announced a revised date yet — check only the official BITS admissions site.', exam_slug:'bitsat', kind:'Application Open', published:'2026-12-25' },
     { title:'CAT 2026 result declared, scorecard live', body:'IIM Indore declared the CAT 2026 result on 23 December 2026. Download your scorecard from the CAT 2026 Score Card Login on iimcat.ac.in. 12 candidates scored 100 percentile; 2.44 lakh candidates appeared. IIM shortlists will follow as per each IIM admission policy.', exam_slug:'cat', kind:'Result', published:'2026-12-24' },
     { title:'XAT 2027 test city allotment today, 24 Dec', body:'XAT 2027 registration is closed. Candidates registered on or before 11 December 2026 can see their allotted test city on the dashboard at xatonline.in from the morning of 24 December 2026. Admit cards will follow shortly; exam is on 3 January 2027, 2–5 PM.', exam_slug:'xat', kind:'Admit Card', published:'2026-12-24' },
     { title:'CMAT 2027 fee payment last day today, 24 Dec', body:'CMAT 2027 regular applications closed on 23 December 2026; fee payment is open till 24 December 2026, 11:50 PM on cmat.nta.nic.in. Late applications with ₹500 late fee: 25–28 December. Correction window: 29–31 December. Exam: 11 February 2027 (tentative).', exam_slug:'cmat', kind:'Application Open', published:'2026-12-24' },

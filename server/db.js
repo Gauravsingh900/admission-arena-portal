@@ -122,7 +122,19 @@ seedAll(false);
              v.application_fee||null, v.counselling||null, slug);
     }
   }
-  for (const u of verified.updates.filter(x => x.published === '2026-12-23' || x.published === '2026-12-24')) {
+  // 25 Dec 2026 verified corrections: XAT admit card available, CMAT late
+  // window open, BITSAT form delayed past tentative 23 Dec opening.
+  for (const slug of ['xat','cmat','bitsat']) {
+    const v = verified.exams[slug];
+    if (v && v.last_verified === '2026-12-25') {
+      db.prepare(`UPDATE exams SET status=?, verification_status=?, dates=?, source_note=?, source_url=?, last_verified=?,
+        application_fee=COALESCE(?,application_fee), counselling=COALESCE(?,counselling)
+        WHERE slug=? AND (last_verified IS NULL OR last_verified < '2026-12-25')`)
+        .run(v.status, v.verification_status, JSON.stringify(v.dates||[]), v.source_note, v.source_url, v.last_verified,
+             v.application_fee||null, v.counselling||null, slug);
+    }
+  }
+  for (const u of verified.updates.filter(x => x.published === '2026-12-23' || x.published === '2026-12-24' || x.published === '2026-12-25')) {
     if (!db.prepare('SELECT 1 FROM updates WHERE title=?').get(u.title)) {
       db.prepare('INSERT INTO updates (title,body,exam_slug,kind,published) VALUES (?,?,?,?,?)')
         .run(u.title, u.body, u.exam_slug, u.kind, u.published);
