@@ -40,7 +40,22 @@ const statusBadge = s => { const [t, c] = STATUS[s] || STATUS.awaiting; return `
 const GA_ID = /^G-[A-Z0-9]+$/.test(process.env.GA_MEASUREMENT_ID || '') ? process.env.GA_MEASUREMENT_ID : '';
 const gaTag = GA_ID ? `<script async src="https://www.googletagmanager.com/gtag/js?id=${GA_ID}"></script><script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag('js',new Date());gtag('config','${GA_ID}');</script>` : '';
 
-function layout({ title, desc, path = '/', body, schema = '' }) {
+const SITE = 'https://admission-arena-portal-production.up.railway.app';
+const OG_IMAGE = `${SITE}/img/hero/students1.jpg`;
+const orgSchema = `<script type="application/ld+json">${JSON.stringify({
+  '@context': 'https://schema.org',
+  '@graph': [
+    { '@type': 'Organization', '@id': `${SITE}/#org`, name: 'Admission Arena', url: `${SITE}/`,
+      logo: `${SITE}/img/logo.png`, email: EMAIL, telephone: '+91-8240227815',
+      description: 'Your Complete Guide to College Admissions — entrance exams, cutoffs, fees and counselling guidance for students across India, with a West Bengal focus.',
+      areaServed: 'IN', sameAs: SOCIALS.map(x => x[2]) },
+    { '@type': 'WebSite', '@id': `${SITE}/#website`, name: 'Admission Arena', url: `${SITE}/`,
+      publisher: { '@id': `${SITE}/#org` }, inLanguage: 'en-IN',
+      potentialAction: { '@type': 'SearchAction', target: { '@type': 'EntryPoint', urlTemplate: `${SITE}/search?q={search_term_string}` }, 'query-input': 'required name=search_term_string' } },
+  ],
+})}</script>`;
+
+function layout({ title, desc, path = '/', body, schema = '', noindex = false }) {
   return `<!DOCTYPE html>
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
@@ -48,11 +63,23 @@ function layout({ title, desc, path = '/', body, schema = '' }) {
 ${gaTag}
 <title>${esc(title)} | Admission Arena</title>
 <meta name="description" content="${esc(desc)}">
-<link rel="canonical" href="https://admission-arena-portal-production.up.railway.app${esc(path)}">
-<meta property="og:url" content="https://admission-arena-portal-production.up.railway.app${esc(path)}">
+<meta name="robots" content="${noindex ? 'noindex, nofollow' : 'index, follow, max-image-preview:large'}">
+<link rel="canonical" href="${SITE}${esc(path)}">
+<meta property="og:site_name" content="Admission Arena">
+<meta property="og:locale" content="en_IN">
+<meta property="og:url" content="${SITE}${esc(path)}">
 <meta property="og:title" content="${esc(title)} | Admission Arena">
 <meta property="og:description" content="${esc(desc)}">
 <meta property="og:type" content="website">
+<meta property="og:image" content="${OG_IMAGE}">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="800">
+<meta property="og:image:alt" content="Students on a college campus — Admission Arena">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="${esc(title)} | Admission Arena">
+<meta name="twitter:description" content="${esc(desc)}">
+<meta name="twitter:image" content="${OG_IMAGE}">
+${orgSchema}
 <link rel="icon" type="image/png" href="/img/logo.png">
 <link rel="shortcut icon" type="image/png" href="/img/logo.png">
 <link rel="apple-touch-icon" href="/img/logo.png">

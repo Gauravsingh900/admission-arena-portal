@@ -257,7 +257,7 @@ app.get('/exams', (req, res) => {
 // ---------- Exam detail ----------
 app.get('/exams/:slug', (req, res) => {
   const e = db.prepare('SELECT * FROM exams WHERE slug=?').get(req.params.slug);
-  if (!e) return res.status(404).send(layout({ title: 'Not Found', desc: 'Page not found', body: '<section class="block"><div class="wrap"><h2>Exam not found</h2><p><a href="/exams">Browse all exams →</a></p></div></section>' }));
+  if (!e) return res.status(404).send(layout({ noindex: true, title: 'Not Found', desc: 'Page not found', body: '<section class="block"><div class="wrap"><h2>Exam not found</h2><p><a href="/exams">Browse all exams →</a></p></div></section>' }));
   const dates = parseDates(e);
   const faqs = examFaqs(e);
   const related = allExams().filter(x => x.category === e.category && x.slug !== e.slug).slice(0, 3);
@@ -416,7 +416,7 @@ app.get('/colleges', (req, res) => {
 
 app.get('/colleges/:slug', (req, res) => {
   const c = db.prepare('SELECT * FROM colleges WHERE slug=?').get(req.params.slug);
-  if (!c) return res.status(404).send(layout({ title: 'Not Found', desc: 'College not found', body: '<section class="block"><div class="wrap"><h2>College not found</h2><p><a href="/colleges">Browse colleges →</a></p></div></section>' }));
+  if (!c) return res.status(404).send(layout({ noindex: true, title: 'Not Found', desc: 'College not found', body: '<section class="block"><div class="wrap"><h2>College not found</h2><p><a href="/colleges">Browse colleges →</a></p></div></section>' }));
   const cutoffs = db.prepare('SELECT * FROM cutoffs WHERE college_slug=? ORDER BY closing_rank').all(c.slug);
   const faqs = collegeFaqs(c, cutoffs);
   const body = `${crumbs([['Home','/'],['Colleges','/colleges'],[c.name]])}
@@ -671,13 +671,18 @@ simple('/disclaimer', 'Disclaimer', 'Admission Arena disclaimer — information 
    <li>Fee and placement figures are shown only where verified from official/NIRF sources and may change; confirm with the institute before admission.</li></ul>`);
 
 // ---------- SEO ----------
+const INDEXNOW_KEY = require('../data/indexnow');
+// IndexNow ownership proof: https://www.indexnow.org/documentation
+app.get(`/${INDEXNOW_KEY}.txt`, (req, res) => res.type('text/plain').send(INDEXNOW_KEY));
 app.get('/robots.txt', (req, res) => res.type('text/plain')
-  .send(`User-agent: *\nAllow: /\nDisallow: /admin\nSitemap: ${SITE_BASE}/sitemap.xml\n`));
+  .send(`User-agent: *\nAllow: /\nDisallow: /admin\nDisallow: /api/\nDisallow: /wa\nDisallow: /search\nSitemap: ${SITE_BASE}/sitemap.xml\n`));
 app.get('/sitemap.xml', (req, res) => {
   const base = SITE_BASE; // always absolute https, never the proxy's http
-  const urls = ['/', '/exams', '/calendar', '/west-bengal', '/colleges', '/predictor', '/resources', '/faq', '/enquiry', '/about', '/contact',
+  const lastmod = new Date().toISOString().slice(0, 10);
+  const urls = ['/', '/exams', '/calendar', '/west-bengal', '/colleges', '/predictor', '/resources', '/faq', '/enquiry', '/about', '/contact', '/privacy', '/disclaimer',
     ...allExams().map(e => `/exams/${e.slug}`), ...allColleges().map(c => `/colleges/${c.slug}`)];
-  res.type('application/xml').send(`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map(u => `<url><loc>${base}${u}</loc></url>`).join('\n')}\n</urlset>`);
+  const prio = u => u === '/' ? '1.0' : /^\/(exams|colleges)\//.test(u) ? '0.8' : '0.6';
+  res.type('application/xml').send(`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map(u => `<url><loc>${base}${u}</loc><lastmod>${lastmod}</lastmod><changefreq>${u === '/' || u === '/calendar' ? 'daily' : 'weekly'}</changefreq><priority>${prio(u)}</priority></url>`).join('\n')}\n</urlset>`);
 });
 
 // ---------- Admin ----------
@@ -687,7 +692,7 @@ const token = () => crypto.createHmac('sha256', SECRET).update('admin').digest('
 const isAdmin = req => (req.headers.cookie || '').split(';').some(c => c.trim() === `aa_admin=${token()}`);
 const guard = (req, res, next) => isAdmin(req) ? next() : res.redirect('/admin/login');
 
-app.get('/admin/login', (req, res) => res.send(layout({ title: 'Admin Login', desc: 'Admission Arena admin', body: `
+app.get('/admin/login', (req, res) => res.send(layout({ noindex: true, title: 'Admin Login', desc: 'Admission Arena admin', body: `
   <section class="block"><div class="wrap" style="max-width:440px"><div class="card">
   <h2 style="color:var(--navy);margin-bottom:14px">Admin Login</h2>
   ${req.query.err ? '<div class="error">Wrong password.</div>' : ''}
@@ -726,7 +731,7 @@ app.get('/admin', guard, (req, res) => {
     WHERE day >= date(?, '-29 days') GROUP BY device ORDER BY c DESC`).all(todayIST);
   const daily = db.prepare(`SELECT day, COUNT(*) views, COUNT(DISTINCT visitor_hash) visitors
     FROM pageviews GROUP BY day ORDER BY day DESC LIMIT 14`).all();
-  res.send(layout({ title: 'Admin Dashboard', desc: 'Admin', body: `<section class="block"><div class="wrap">
+  res.send(layout({ noindex: true, title: 'Admin Dashboard', desc: 'Admin', body: `<section class="block"><div class="wrap">
     <div class="sec-head"><div><h2>Admin Dashboard</h2><p>Manage examinations, colleges, enquiries and WhatsApp leads.</p></div>
     <div class="admin-bar"><a class="btn small" href="/admin/exams">Manage Exams</a>
     <a class="btn small navy" href="/admin/colleges">Manage Colleges</a>
@@ -765,7 +770,7 @@ app.get('/admin', guard, (req, res) => {
 
 app.get('/admin/exams', guard, (req, res) => {
   const exams = allExams();
-  res.send(layout({ title: 'Manage Exams', desc: 'Admin', body: `<section class="block"><div class="wrap">
+  res.send(layout({ noindex: true, title: 'Manage Exams', desc: 'Admin', body: `<section class="block"><div class="wrap">
     <div class="sec-head"><div><h2>Manage Examinations</h2></div><a class="btn small" href="/admin/exams/new">+ Add Exam</a></div>
     <div class="table-wrap"><table><tr><th>Name</th><th>Category</th><th>Status</th><th>Verified</th><th>Source</th><th></th></tr>
     ${exams.map(e => `<tr><td><b>${esc(e.name)}</b></td><td>${esc(e.category)}</td><td>${statusBadge(e.status)}</td>
@@ -801,12 +806,12 @@ const examForm = (e = {}) => `<div class="card"><form method="post" action="/adm
   ${e.id ? `<button class="btn ghost" type="submit" formaction="/admin/exams/${e.id}/delete" onclick="return confirm('Delete this exam?')">Delete</button>` : ''}
 </form></div>`;
 
-app.get('/admin/exams/new', guard, (req, res) => res.send(layout({ title: 'Add Exam', desc: 'Admin',
+app.get('/admin/exams/new', guard, (req, res) => res.send(layout({ noindex: true, title: 'Add Exam', desc: 'Admin',
   body: `<section class="block"><div class="wrap" style="max-width:900px"><h2 style="color:var(--navy);margin-bottom:18px">Add Examination</h2>${examForm()}</div></section>` })));
 app.get('/admin/exams/:slug/edit', guard, (req, res) => {
   const e = db.prepare('SELECT * FROM exams WHERE slug=?').get(req.params.slug);
   if (!e) return res.redirect('/admin/exams');
-  res.send(layout({ title: 'Edit Exam', desc: 'Admin',
+  res.send(layout({ noindex: true, title: 'Edit Exam', desc: 'Admin',
     body: `<section class="block"><div class="wrap" style="max-width:900px"><h2 style="color:var(--navy);margin-bottom:18px">Edit ${esc(e.name)}</h2>${examForm(e)}</div></section>` }));
 });
 app.post('/admin/exams/save', guard, (req, res) => {
@@ -824,7 +829,7 @@ app.post('/admin/exams/:id/delete', guard, (req, res) => {
 });
 
 app.get('/admin/colleges', guard, (req, res) => {
-  res.send(layout({ title: 'Manage Colleges', desc: 'Admin', body: `<section class="block"><div class="wrap">
+  res.send(layout({ noindex: true, title: 'Manage Colleges', desc: 'Admin', body: `<section class="block"><div class="wrap">
     <div class="sec-head"><div><h2>Manage Colleges</h2></div><a class="btn small" href="/admin/colleges/new">+ Add College</a></div>
     <div class="table-wrap"><table><tr><th>Name</th><th>City</th><th></th></tr>
     ${allColleges().map(c => `<tr><td><b>${esc(c.name)}</b></td><td>${esc(c.city)}</td><td><a href="/admin/colleges/${c.slug}/edit">Edit</a></td></tr>`).join('')}
@@ -850,12 +855,12 @@ const collegeForm = (c = {}) => `<div class="card"><form method="post" action="/
   <button class="btn" type="submit">Save College</button>
   ${c.id ? `<button class="btn ghost" type="submit" formaction="/admin/colleges/${c.id}/delete" onclick="return confirm('Delete this college?')">Delete</button>` : ''}
 </form></div>`;
-app.get('/admin/colleges/new', guard, (req, res) => res.send(layout({ title: 'Add College', desc: 'Admin',
+app.get('/admin/colleges/new', guard, (req, res) => res.send(layout({ noindex: true, title: 'Add College', desc: 'Admin',
   body: `<section class="block"><div class="wrap" style="max-width:900px"><h2 style="color:var(--navy);margin-bottom:18px">Add College</h2>${collegeForm()}</div></section>` })));
 app.get('/admin/colleges/:slug/edit', guard, (req, res) => {
   const c = db.prepare('SELECT * FROM colleges WHERE slug=?').get(req.params.slug);
   if (!c) return res.redirect('/admin/colleges');
-  res.send(layout({ title: 'Edit College', desc: 'Admin',
+  res.send(layout({ noindex: true, title: 'Edit College', desc: 'Admin',
     body: `<section class="block"><div class="wrap" style="max-width:900px"><h2 style="color:var(--navy);margin-bottom:18px">Edit ${esc(c.name)}</h2>${collegeForm(c)}</div></section>` }));
 });
 app.post('/admin/colleges/save', guard, (req, res) => {
@@ -869,7 +874,7 @@ app.post('/admin/colleges/:id/delete', guard, (req, res) => {
   db.prepare('DELETE FROM colleges WHERE id=?').run(req.params.id); res.redirect('/admin/colleges');
 });
 
-app.use((req, res) => res.status(404).send(layout({ title: 'Page Not Found', desc: 'Not found',
+app.use((req, res) => res.status(404).send(layout({ noindex: true, title: 'Page Not Found', desc: 'Not found',
   body: '<section class="block"><div class="wrap"><h2>Page not found</h2><p><a href="/">Go to homepage →</a></p></div></section>' })));
 
 if (require.main === module) app.listen(PORT, '0.0.0.0', () => console.log(`Admission Arena portal on http://localhost:${PORT}`));
