@@ -1,4 +1,4 @@
-// Verified current-cycle updates (checked 25 Dec 2026 against official
+// Verified current-cycle updates (checked 26 Dec 2026 against official
 // sources / reporting of official notices). Unconfirmed items stay AWAITING.
 module.exports = {
   exams: {
@@ -61,11 +61,26 @@ module.exports = {
       ],
     },
     'bitsat': {
-      status: 'announced', verification_status: 'Registration Delayed — Form Not Yet Live, Revised Date Awaited',
-      last_verified: '2026-12-25',
+      status: 'announced', verification_status: 'Registration Tentatively From 28 Dec 2026 — Form Not Yet Live',
+      last_verified: '2026-12-26',
       source_url: 'https://admissions.bits-pilani.ac.in',
-      source_note: 'BITS Pilani announced on admissions.bits-pilani.ac.in that BITSAT 2027 applications for First Degree programmes (Pilani, Goa, Hyderabad) would open tentatively by 23 Dec 2026 (revised from 21 Dec 2026). The form had not gone live by 24 Dec 2026 and BITS has not announced a revised opening date (official First Degree page, checked 25 Dec 2026). Application last date, exam dates, fee and the BITSAT-2027 brochure are awaited — previous-cycle figures are not shown as confirmed.',
-      dates: [ { event:'Registration opens', date:'Delayed — revised date awaited (tentative was 23 Dec 2026)', month:'2026-12', type:'application' } ],
+      source_note: 'BITS Pilani First Degree page (bitsadmission.com/FD, official admissions site admissions.bits-pilani.ac.in, checked 26 Dec 2026) now says: “Application form will be live by 28-DEC-2026 (tentative)” and lists 28 Dec 2026 as Start of BITSAT-2027 Application. This revises the earlier tentative 21 Dec, then 23 Dec openings; the form was not yet live on 26 Dec. Dates are tentative and may change. Application last date, exam dates, fee and the BITSAT-2027 brochure are awaited — previous-cycle figures are not shown as confirmed.',
+      dates: [ { event:'Registration opens (tentative)', date:'By 28 Dec 2026 (tentative, official BITS notice)', month:'2026-12', type:'application' } ],
+    },
+    'jee-main': {
+      status: 'announced', verification_status: 'Session 1 Withdrawal Open Till 28 Dec — City Slip 30 Dec',
+      last_verified: '2026-12-26',
+      source_url: 'https://jeemain.nta.nic.in',
+      source_note: 'NTA public notice dated 24 Dec 2026 (reported from jeemain.nta.nic.in, verified 26 Dec 2026): JEE (Main) 2027 Session 1 candidates who no longer wish to appear can withdraw candidature online on jeemain.nta.nic.in from 24 to 28 Dec 2026 (11:50 PM) and get 80% of the application fee refunded to the original payment account; correction/late fee is not refunded. Withdrawal is final and cannot be reversed — withdrawn candidates will not get a Session 1 admit card or be allowed to appear. Session 1 city intimation slip: 30 Dec 2026; admit card: 13 Jan 2027; exam: 20, 21, 22, 23, 24 and 28 Jan 2027, as per NTA Information Bulletin dated 24 Oct 2026.',
+      dates: [
+        { event:'Session 1 application form', date:'24 Oct – 22 Nov 2026', month:'2026-10', type:'application' },
+        { event:'Session 1 candidature withdrawal (80% fee refund)', date:'24 – 28 Dec 2026, 11:50 PM', month:'2026-12', type:'application' },
+        { event:'Session 1 city intimation slip', date:'30 Dec 2026', month:'2026-12', type:'admit-card' },
+        { event:'Session 1 admit card', date:'13 Jan 2027', month:'2027-01', type:'admit-card' },
+        { event:'Session 1 examination', date:'20, 21, 22, 23, 24 and 28 Jan 2027', month:'2027-01', type:'exam' },
+        { event:'Session 2 application form', date:'5 Jan – 3 Feb 2027', month:'2027-01', type:'application' },
+        { event:'Session 2 examination', date:'2 – 7 Apr 2027', month:'2027-04', type:'exam' },
+      ],
     },
 
     'xat': {
@@ -185,6 +200,8 @@ module.exports = {
     },
   },
   updates: [
+    { title:'BITSAT 2027 form tentatively live by 28 Dec', body:'BITS Pilani official First Degree page now says the BITSAT 2027 application form will be live by 28 December 2026 (tentative), revising the earlier 21/23 December tentative openings. Check only admissions.bits-pilani.ac.in. Last date, exam dates, fee and brochure are still awaited.', exam_slug:'bitsat', kind:'Application Open', published:'2026-12-26' },
+    { title:'JEE Main 2027 Session 1 withdrawal open till 28 Dec (80% refund)', body:'NTA notice dated 24 December 2026: Session 1 candidates who do not wish to appear can withdraw online on jeemain.nta.nic.in till 28 December 2026, 11:50 PM, for an 80% application-fee refund. Withdrawal is final — no admit card will be issued. City intimation slip: 30 December 2026.', exam_slug:'jee-main', kind:'Application Open', published:'2026-12-26' },
     { title:'XAT 2027 admit card available for download', body:'XLRI has made the XAT 2027 admit card available on xatonline.in (verified 25 December 2026). Download it from the Download Admit Card login using your XAT ID and date of birth (DDMMYYYY). Exam: 3 January 2027, 2–5 PM.', exam_slug:'xat', kind:'Admit Card', published:'2026-12-25' },
     { title:'CMAT 2027 late application window open till 28 Dec', body:'CMAT 2027 late applications with ₹500 late fee are open from 25 to 28 December 2026 (11:50 PM) on cmat.nta.nic.in. Correction window: 29–31 December. Exam: 11 February 2027 (tentative).', exam_slug:'cmat', kind:'Application Open', published:'2026-12-25' },
     { title:'BITSAT 2027 form delayed, revised date awaited', body:'The BITSAT 2027 application form had not gone live by 24 December 2026, after the tentative 23 December opening announced on admissions.bits-pilani.ac.in. BITS has not announced a revised date yet — check only the official BITS admissions site.', exam_slug:'bitsat', kind:'Application Open', published:'2026-12-25' },
