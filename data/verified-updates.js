@@ -1,4 +1,4 @@
-// Verified current-cycle updates (checked 27 Dec 2026 against official
+// Verified current-cycle updates (checked 28 Dec 2026 against official
 // sources / reporting of official notices). Unconfirmed items stay AWAITING.
 module.exports = {
   exams: {
@@ -46,26 +46,26 @@ module.exports = {
       ],
     },
     'clat': {
-      status: 'result', verification_status: 'CLAT 2027 Result Declared — UG Counselling On Hold, PG Registration Till 28 Dec',
-      last_verified: '2026-12-27',
+      status: 'result', verification_status: 'CLAT 2027 Result Declared — UG & PG Counselling On Hold',
+      last_verified: '2026-12-28',
       application_fee: 'CLAT 2027: ₹4,000 (General/OBC), ₹3,500 (SC/ST/BPL/PwD). Counselling registration fee ₹30,000 (General) / ₹20,000 (SC/ST/OBC/BC/EWS/PwD), refundable/adjustable as per rules.',
       eligibility: 'UG (5-year LL.B.): Class 12 with at least 45% (40% SC/ST/PwD); appearing students eligible; no upper age limit. PG (LL.M.): LL.B. with at least 50% (45% SC/ST/PwD).',
       pattern: 'Offline OMR test, 120 MCQs, 120 marks, 2 hours. +1 for correct, −0.25 for wrong. Sections: English, Current Affairs/GK, Legal Reasoning, Logical Reasoning, Quantitative Techniques.',
-      counselling: 'UG counselling registration is ON HOLD as per the Consortium of NLUs update dated 22 Dec 2026, pending legal proceedings over the answer key/results. Candidates who already registered and paid need not register again. A revised counselling calendar will be notified later on consortiumofnlus.ac.in. The earlier 18–28 Dec registration window and 7 Jan Round 1 allotment date are no longer in effect for UG. The hold notice names UG only: PG (LL.M.) candidates should follow the published schedule and complete counselling registration, NLU preferences and fee payment by 10:00 PM on 28 Dec 2026, unless the Consortium notifies otherwise in their login (checked 27 Dec 2026; no PG hold notice found).',
+      counselling: 'Counselling registration is ON HOLD for both UG and PG. UG was put on hold by the Consortium of NLUs update dated 22 Dec 2026, and PG (LL.M.) was put on hold by the Consortium update dated 26 Dec 2026, pending legal proceedings over the final answer key. The earlier 28 Dec 2026, 10:00 PM registration deadline no longer applies to UG or PG. UG candidates who already registered and paid need not register again; the PG update does not say this either way, so PG candidates should keep their payment receipt safe. Revised counselling calendars will be notified on consortiumofnlus.ac.in subject to the outcome of the legal proceedings (verified 28 Dec 2026).',
       source_url: 'https://consortiumofnlus.ac.in',
-      source_note: 'CLAT 2027 exam was held on 6 Dec 2026; result declared 18 Dec 2026. Consortium of NLUs update dated 22 Dec 2026: UG counselling registration is kept on hold pending legal proceedings; revised calendar awaited on consortiumofnlus.ac.in. The hold covers UG only — PG (LL.M.) counselling registration closes 28 Dec 2026, 10:00 PM as per the published Consortium schedule, unless a new notice appears in the candidate login (verified 27 Dec 2026).',
+      source_note: 'CLAT 2027 exam was held on 6 Dec 2026; result declared 18 Dec 2026. Consortium of NLUs updates dated 22 Dec 2026 (UG) and 26 Dec 2026 (PG, “UPDATE: PG CLAT 2027”): counselling registration for both UG and PG is kept on hold pending legal proceedings over the final answer key; the Consortium will approach the Supreme Court for a consolidated hearing, and revised counselling calendars will be notified on consortiumofnlus.ac.in subject to the outcome (verified 28 Dec 2026). The earlier 28 Dec 2026 registration deadline no longer applies.',
       dates: [
         { event:'Examination', date:'6 Dec 2026 (held)', month:'2026-12', type:'exam' },
         { event:'Result', date:'18 Dec 2026 (declared)', month:'2026-12', type:'result' },
         { event:'UG counselling registration', date:'On hold (Consortium update 22 Dec 2026); revised calendar awaited', month:'2026-12', type:'counselling' },
-        { event:'PG (LL.M.) counselling registration closes', date:'28 Dec 2026, 10:00 PM (published schedule; UG hold does not name PG)', month:'2026-12', type:'counselling' },
+        { event:'PG (LL.M.) counselling registration', date:'On hold (Consortium update 26 Dec 2026); revised calendar awaited', month:'2026-12', type:'counselling' },
       ],
     },
     'bitsat': {
-      status: 'announced', verification_status: 'Registration Tentatively From 28 Dec 2026 — Form Not Yet Live',
-      last_verified: '2026-12-26',
+      status: 'announced', verification_status: 'Form Tentatively Live By 28 Dec 2026 — Not Yet Live',
+      last_verified: '2026-12-28',
       source_url: 'https://admissions.bits-pilani.ac.in',
-      source_note: 'BITS Pilani First Degree page (bitsadmission.com/FD, official admissions site admissions.bits-pilani.ac.in, checked 26 Dec 2026) now says: “Application form will be live by 28-DEC-2026 (tentative)” and lists 28 Dec 2026 as Start of BITSAT-2027 Application. This revises the earlier tentative 21 Dec, then 23 Dec openings; the form was not yet live on 26 Dec. Dates are tentative and may change. Application last date, exam dates, fee and the BITSAT-2027 brochure are awaited — previous-cycle figures are not shown as confirmed.',
+      source_note: 'BITS Pilani official admissions site admissions.bits-pilani.ac.in and its First Degree page (checked live 28 Dec 2026) still say: “Application form will be live by 28-DEC-2026 (tentative)”; the Apply/Login link was not yet active at the time of checking. This revises the earlier tentative 21 Dec, then 23 Dec openings. Dates are tentative and may change. Application last date, exam dates, fee and the BITSAT-2027 brochure are awaited — previous-cycle figures are not shown as confirmed.',
       dates: [ { event:'Registration opens (tentative)', date:'By 28 Dec 2026 (tentative, official BITS notice)', month:'2026-12', type:'application' } ],
     },
     'jee-main': {
@@ -201,6 +201,7 @@ module.exports = {
     },
   },
   updates: [
+    { title:'CLAT 2027 PG counselling also on hold — 28 Dec deadline no longer applies', body:'Consortium of NLUs update dated 26 December 2026: CLAT PG 2027 (LL.M.) counselling registration is also kept on hold pending legal proceedings over the final answer key, like UG (on hold since 22 December). The 28 December, 10:00 PM deadline no longer applies to UG or PG. Revised counselling calendars will be notified on consortiumofnlus.ac.in.', exam_slug:'clat', kind:'Counselling', published:'2026-12-28' },
     { title:'My NTA Profile launched: one profile for JEE, NEET, CUET', body:'NTA public notice dated 24 December 2026: My NTA Profile is live on exams.nta.gov.in — create one reusable profile and use it while applying for NTA exams like JEE Main, NEET UG and CUET, with details pre-filled. Creating a profile is not an exam application; you must still fill each exam form separately and pay its fee. CUET UG 2027 notification is still awaited.', exam_slug:'cuet-ug', kind:'Notification', published:'2026-12-27' },
     { title:'CLAT PG counselling registration closes 28 Dec, UG still on hold', body:'CLAT 2027 UG counselling registration remains on hold (Consortium of NLUs update, 22 December 2026); revised calendar awaited. The hold names UG only, so PG (LL.M.) candidates should complete counselling registration, NLU preferences and fee payment by 10:00 PM on 28 December 2026 on consortiumofnlus.ac.in, unless a new notice appears in their login.', exam_slug:'clat', kind:'Counselling', published:'2026-12-27' },
     { title:'CUET PG 2027: 43 papers discontinued, new LLB paper added', body:'As per the NTA CUET (PG) 2027 Information Bulletin, 43 non-language papers are discontinued for 2027, all 41 language papers are retained, and a new paper COQP23 is introduced for 3-year LLB admission. Check the bulletin paper list before choosing your paper. Applications are open till 11 January 2027 on nta.gov.in/exams/cuet-pg.', exam_slug:'cuet-pg', kind:'Application Open', published:'2026-12-27' },
