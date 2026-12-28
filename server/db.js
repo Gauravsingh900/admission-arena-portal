@@ -203,6 +203,13 @@ seedAll(false);
     db.prepare('UPDATE exams SET official_website=?, source_url=CASE WHEN source_url=? THEN ? ELSE source_url END, source_note=REPLACE(source_note,?,?) WHERE slug=?')
       .run(newUrl, oldUrl, newUrl, oldUrl, newUrl, slug);
   }
+  // 28 Dec 2026 IEM route clarification: B.Tech only through IEMJEE, not
+  // WBJEE counselling; top WBJEE/JEE ranks may only earn tuition waiver.
+  const iemSeed = seed.colleges.find(c => c.slug === 'iem-kolkata');
+  if (iemSeed) {
+    db.prepare("UPDATE colleges SET intro=?, admission_routes=? WHERE slug='iem-kolkata' AND intro NOT LIKE '%tuition waiver%'")
+      .run(iemSeed.intro, iemSeed.admission_routes);
+  }
 })();
 
 module.exports = { db, seedAll };
