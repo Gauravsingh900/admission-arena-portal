@@ -83,6 +83,15 @@ function seedAll(force = false) {
 seedAll(false);
 // Sync newly added seed colleges/cutoffs into an existing DB (never overwrite admin edits).
 (function syncNew() {
+  // Sync newly added seed exams into an existing DB (never overwrite admin edits).
+  const insExam = db.prepare(`INSERT OR IGNORE INTO exams (slug,name,category,authority,official_website,course,intro,eligibility,pattern,syllabus,counselling,application_fee,status,dates,verification_status,last_verified,source_note,source_url,featured) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`);
+  for (const raw of seed.exams) {
+    const e = { ...raw, ...(verified.exams[raw.slug] || {}) };
+    insExam.run(e.slug, e.name, e.category, e.authority, e.official_website, e.course, e.intro,
+      e.eligibility, e.pattern, e.syllabus, e.counselling, e.application_fee, e.status,
+      JSON.stringify(e.dates || []), e.verification_status, e.last_verified, e.source_note,
+      e.source_url || e.official_website, e.featured || 0);
+  }
   const insCol = db.prepare(`INSERT OR IGNORE INTO colleges (slug,name,city,state,location,official_website,established,intro,courses,admission_routes,eligibility,fees,placement,featured) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)`);
   for (const raw of seed.colleges) {
     const c = { ...raw, ...(verified.colleges[raw.slug] || {}) };
