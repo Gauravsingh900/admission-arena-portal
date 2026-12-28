@@ -5,6 +5,7 @@ require('./materialize-images');
 const { db } = require('./db');
 const { layout, crumbs, examCard, collegeCard, faqBlock, faqSchema, breadcrumbSchema, ctaBand, esc, waBtn, callLink, EMAIL, emailLink, statusBadge, searchForm, socialLinks } = require('./views');
 const { examFaqs, collegeFaqs, siteFaqs } = require('../data/faqs');
+const { landingPages, instituteGuidance, guidanceForExam, guidanceForCollege } = require('../data/landing-pages');
 
 const app = express();
 const PORT = process.env.PORT || 5100;
@@ -145,13 +146,15 @@ app.get('/api/search', (req, res) => {
   const colleges = allColleges()
     .map(c => ({ name: c.name, sub: `${c.city}, ${c.state}`, type: 'College', url: `/colleges/${c.slug}`,
       _r: searchRank(q, c.name, `${c.city} ${c.state}`, false, c.featured) }));
-  const results = [...exams, ...colleges].filter(x => x._r[0] < 99)
+  const guides = landingPages.map(g => ({ name: g.h1, sub: 'Admission guidance', type: 'Guide', url: g.route,
+      _r: searchRank(q, g.h1, `${g.title} consultancy direct admission`, true, 1) }));
+  const results = [...exams, ...colleges, ...guides].filter(x => x._r[0] < 99)
     .sort((a, b) => cmpRank(a._r, b._r)).slice(0, 8)
     .map(({ _r, ...x }) => x); // never leak the internal score/rank
   res.json({ results });
 });
 app.get('/api/health', (req, res) => res.json({ ok: true, service: 'admission-arena-portal' }));
-const SITE_BASE = (process.env.SITE_URL || 'https://admission-arena-portal-production.up.railway.app').replace(/\/$/, '');
+const SITE_BASE = (process.env.SITE_URL || 'https://www.admissionarena.in').replace(/\/$/, '');
 const FAVICON_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><image href="/img/logo.png" width="100" height="100"/></svg>`;
 app.get('/favicon.ico', (req, res) => res.redirect(301, '/img/logo.png'));
 app.get('/favicon.svg', (req, res) => res.type('image/svg+xml').set('Cache-Control', 'public, max-age=604800').send(FAVICON_SVG));
@@ -244,6 +247,16 @@ app.get('/', (req, res) => {
     <div style="margin-top:10px">${socialLinks()}</div></div>
     <img src="/img/hero/students3.jpg" alt="Students on a college campus" width="1200" height="800" loading="lazy" decoding="async" style="border-radius:20px;height:320px;width:100%;object-fit:cover">
   </div></div></section>`;
+  body += `
+  <section class="block"><div class="wrap">
+    <div class="sec-head"><div><p class="kicker">Admission Guidance</p><h2>Direct Admission & Consultancy Guidance</h2>
+    <p>Honest routes, verified dates and counselling help — no guaranteed-seat promises, ever.</p></div></div>
+    <div class="grid c3">
+      <article class="card"><h3><a href="/direct-admission-west-bengal">Direct Admission in West Bengal Colleges</a></h3><p>WBJEE, JEE Main, IEMJEE, TNJEE and management-quota routes explained honestly — what is legal, what eligibility applies, and what to avoid.</p><p style="margin-top:auto"><a class="btn small ghost" href="/direct-admission-west-bengal">Read the Guide →</a></p></article>
+      <article class="card"><h3><a href="/admission-consultancy-kolkata">Admission Consultancy in Kolkata</a></h3><p>Exam selection, college and branch shortlisting, counselling choice filling and fee clarity for WB and all-India admissions.</p><p style="margin-top:auto"><a class="btn small ghost" href="/admission-consultancy-kolkata">How We Help →</a></p></article>
+      <article class="card"><h3>KIIT, VIT & SRM Admission</h3><p>KIITEE, VITEEE and SRMJEEE 2027 applications are open. See phase dates and how admission actually works — no direct-seat shortcuts.</p><p style="margin-top:auto"><a class="btn small ghost" href="/exams/kiitee">KIITEE</a> <a class="btn small ghost" href="/exams/viteee">VITEEE</a> <a class="btn small ghost" href="/exams/srmjeee">SRMJEEE</a></p></article>
+    </div>
+  </div></section>`;
   const homeFaqs = siteFaqs.slice(0, 5);
   body += `
   <section class="block"><div class="wrap">
@@ -338,7 +351,8 @@ app.get('/exams/:slug', (req, res) => {
   const e = db.prepare('SELECT * FROM exams WHERE slug=?').get(req.params.slug);
   if (!e) return res.status(404).send(layout({ noindex: true, title: 'Not Found', desc: 'Page not found', body: '<section class="block"><div class="wrap"><h1 style="color:var(--navy)">Exam not found</h1><p><a href="/exams">Browse all exams →</a></p></div></section>' }));
   const dates = parseDates(e);
-  const faqs = examFaqs(e);
+  const guide = instituteGuidance[guidanceForExam(e.slug)];
+  const faqs = [...(guide ? guide.faqs : []), ...examFaqs(e)];
   const related = allExams().filter(x => x.category === e.category && x.slug !== e.slug).slice(0, 3);
   const waMsg = `Hello Admission Arena, I need guidance regarding ${e.name} and college admission.`;
   const body = `${crumbs([['Home','/'],['Examinations','/exams'],[e.category, `/exams?category=${e.category}`],[e.name]])}
@@ -362,6 +376,7 @@ app.get('/exams/:slug', (req, res) => {
     <h2>Syllabus</h2><p>${esc(e.syllabus)}</p>
     <p>Download the official syllabus/brochure from the <a href="/resources">Resources Library</a> (official links only).</p>
     <h2>Result & Counselling</h2><p>${esc(e.counselling)}</p>
+    ${guide ? `<h2>${esc(guide.heading)}</h2><p>${guide.body}</p><p>Also read: <a href="/direct-admission-west-bengal">Direct Admission in West Bengal</a> • <a href="/admission-consultancy-kolkata">Admission Consultancy in Kolkata</a></p>` : ''}
     <h2>Frequently Asked Questions</h2>${faqBlock(faqs)}
     <div class="disclaimer">Disclaimer: Admission Arena is an independent guidance platform. Examination dates, fees and rules are decided by ${esc(e.authority)} and can change through official notices. Always confirm on the official website before applying or paying any fee.</div>
   </article>
@@ -380,8 +395,8 @@ app.get('/exams/:slug', (req, res) => {
     </div>
     ${related.length ? `<div class="card"><h3>Related Exams</h3>${related.map(r => `<p style="padding:5px 0"><a href="/exams/${r.slug}">${esc(r.name)} →</a></p>`).join('')}</div>` : ''}
   </aside></div></div>`;
-  res.send(layout({ title: `${e.name} 2027 — Exam Date, Application Form, Eligibility, Syllabus`, path: `/exams/${e.slug}`,
-    desc: `${e.name}: important dates, application form, eligibility, exam pattern, syllabus, counselling and FAQs. ${e.verification_status}. Official website and verified updates on Admission Arena.`,
+  res.send(layout({ title: `${e.name} 2027 — Dates, Application, Eligibility & Counselling`, path: `/exams/${e.slug}`,
+    desc: `${e.name} 2027: exam dates, application form, eligibility, pattern and counselling — verified updates on Admission Arena.`,
     body, schema: faqSchema(faqs) + breadcrumbSchema([['Home','/'],['Examinations','/exams'],[e.name]]) }));
 });
 
@@ -497,7 +512,8 @@ app.get('/colleges/:slug', (req, res) => {
   const c = db.prepare('SELECT * FROM colleges WHERE slug=?').get(req.params.slug);
   if (!c) return res.status(404).send(layout({ noindex: true, title: 'Not Found', desc: 'College not found', body: '<section class="block"><div class="wrap"><h1 style="color:var(--navy)">College not found</h1><p><a href="/colleges">Browse colleges →</a></p></div></section>' }));
   const cutoffs = db.prepare('SELECT * FROM cutoffs WHERE college_slug=? ORDER BY closing_rank').all(c.slug);
-  const faqs = collegeFaqs(c, cutoffs);
+  const guide = instituteGuidance[guidanceForCollege(c.slug)];
+  const faqs = [...(guide ? guide.faqs : []), ...collegeFaqs(c, cutoffs)];
   const body = `${crumbs([['Home','/'],['Colleges','/colleges'],[c.name]])}
   <div class="wrap"><img class="college-hero-img" src="/img/colleges/${c.slug}.jpg" alt="${esc(c.name)} campus" width="1200" height="675" fetchpriority="high" onerror="this.src='/img/hero/students1.jpg'">
   <p class="photo-credit">Campus photo: ${esc(c.name)} (source recorded in project photo-sources; confirm latest campus facilities on the official website).</p>
@@ -519,6 +535,7 @@ app.get('/colleges/:slug', (req, res) => {
       </table></div>
       <div class="disclaimer">Historical closing ranks are a guide for the next cycle, not a guarantee. Actual allotment depends on the current year counselling rules, seats, category and student preferences.</div>`
       : `<div class="notice blue">No verified closing-rank data is published for this college on Admission Arena yet. ${c.slug === 'iem-kolkata' ? 'IEM does not admit through WBJEE counselling, so there is no WBJEE cutoff for IEM.' : 'Check the official counselling data for its admission route or ask us on WhatsApp.'}</div>`}
+    ${guide ? `<h2>${esc(guide.heading)}</h2><p>${guide.body}</p><p>Also read: <a href="/direct-admission-west-bengal">Direct Admission in West Bengal</a> • <a href="/admission-consultancy-kolkata">Admission Consultancy in Kolkata</a></p>` : ''}
     <h2>Frequently Asked Questions</h2>${faqBlock(faqs)}
     <div class="disclaimer"><b>How to verify this page:</b> fees, eligibility and admission rules are decided by ${esc(c.name)} and can change by academic year — confirm the current figures on the <a href="${esc(c.official_website)}" target="_blank" rel="noopener">official website ↗</a> before applying or paying any fee.${cutoffs.length ? ` Closing ranks above are historical data (${cutoffs[0].exam} ${cutoffs[0].year}, ${esc(cutoffs[0].round)}, ${esc(cutoffs[0].category)}, ${esc(cutoffs[0].quota)} quota) and are a guide, not a guarantee.` : ''} Admission Arena is independent and not affiliated with this institute.</div>
   </article>
@@ -539,8 +556,9 @@ app.get('/colleges/:slug', (req, res) => {
     url: c.official_website, sameAs: [c.official_website],
     address: { '@type': 'PostalAddress', addressLocality: c.city, addressRegion: c.state, addressCountry: 'IN' },
   })}</script>`;
-  res.send(layout({ title: `${c.name} — Fees, Cutoff, Branches, Placements & Admission`, path: `/colleges/${c.slug}`,
-    desc: `${c.name}, ${c.city}: admission routes, branches, fee structure, placements and previous-year cutoff with counselling guidance.`,
+  const shortName = ({ 'iem-kolkata':'IEM Kolkata', 'vit-vellore':'VIT Vellore', 'kiit-bhubaneswar':'KIIT Bhubaneswar', 'srm-ist':'SRMIST Kattankulathur' })[c.slug] || c.name.split('(')[0].trim();
+  res.send(layout({ title: `${shortName} — Admission, Fees, Branches & Cutoff`, path: `/colleges/${c.slug}`,
+    desc: `${shortName}, ${c.city}: admission routes, branches, fees, placements and previous-year cutoff with counselling guidance.`,
     body, schema: faqSchema(faqs) + breadcrumbSchema([['Home','/'],['Colleges','/colleges'],[c.name]]) + collegeSchema }));
 });
 
@@ -723,6 +741,27 @@ app.post('/enquiry', (req, res) => {
   res.redirect('/enquiry?done=1');
 });
 
+// ---------- Search-intent landing pages ----------
+for (const g of landingPages) {
+  app.get(g.route, (req, res) => {
+    const body = `${crumbs([['Home','/'],[g.h1]])}
+    <div class="wrap"><div class="page-hero"><div class="wrap">
+      <h1>${esc(g.h1)}</h1><p>${esc(g.intro)}</p>
+      <p style="margin-top:14px">${waBtn('landing-' + g.route.slice(1), `Hello Admission Arena, I need guidance regarding ${g.h1}.`, 'WhatsApp Guidance — 8240227815')}</p>
+    </div></div></div>
+    <section class="block"><div class="wrap prose" style="max-width:860px">
+      ${g.sections.map(([h, items]) => `<h2>${esc(h)}</h2><ul>${items.map(i => `<li>${i}</li>`).join('')}</ul>`).join('')}
+      <h2>Useful Pages</h2>
+      <p>${g.links.map(([u, label]) => `<a href="${u}">${esc(label)}</a>`).join(' • ')}</p>
+      <h2>Frequently Asked Questions</h2>${faqBlock(g.faqs)}
+      <div class="disclaimer">Admission Arena is an independent admission guidance platform based in Kolkata. We never guarantee admission or placement and do not arrange cash-donation seats. Dates, fees and rules are decided by the respective authorities/institutes — confirm on the official website before applying or paying. Information last verified 28 December 2026.</div>
+      <p style="margin-top:16px">${waBtn('landing-' + g.route.slice(1), `Hello Admission Arena, I need guidance regarding ${g.h1}.`, 'Chat on WhatsApp — 8240227815')} <a class="btn ghost" href="/enquiry">Fill Enquiry Form</a></p>
+    </div></section>`;
+    res.send(layout({ title: g.title, path: g.route, desc: g.desc, body,
+      schema: faqSchema(g.faqs) + breadcrumbSchema([['Home','/'],[g.h1]]) }));
+  });
+}
+
 // ---------- Static pages ----------
 const simple = (route, title, desc, html) => app.get(route, (req, res) =>
   res.send(layout({ title, path: route, desc, body: `${crumbs([['Home','/'],[title]])}<section class="block"><div class="wrap prose" style="max-width:860px">${html}</div></section>` })));
@@ -791,6 +830,9 @@ app.get('/llms.txt', (req, res) => res.type('text/plain').send(`# Admission Aren
 - [West Bengal portal](${SITE_BASE}/west-bengal): WBJEE and WB college directory with verified cutoffs
 - [College finder](${SITE_BASE}/colleges): famous colleges in India and West Bengal
 - [College predictor](${SITE_BASE}/predictor): colleges by WBJEE / JEE Main rank from verified closing ranks
+- [Direct admission in West Bengal](${SITE_BASE}/direct-admission-west-bengal): WBJEE, JEE Main, IEMJEE, TNJEE and management-quota routes explained honestly; no seat is ever guaranteed
+- [Admission consultancy in Kolkata](${SITE_BASE}/admission-consultancy-kolkata): exam selection, college/branch shortlisting and counselling guidance
+- [KIIT admission / KIITEE](${SITE_BASE}/exams/kiitee), [VIT admission / VITEEE](${SITE_BASE}/exams/viteee), [SRM admission / SRMJEEE](${SITE_BASE}/exams/srmjeee): 2027 applications open, phase dates and counselling
 - [Student FAQ](${SITE_BASE}/faq): direct answers to common admission questions
 - [About / how we verify](${SITE_BASE}/about): verification method and independence
 - [Contact](${SITE_BASE}/contact): WhatsApp/call 8240227815, email ${EMAIL}
@@ -801,9 +843,9 @@ app.get('/sitemap.xml', (req, res) => {
   const lastmod = new Date().toISOString().slice(0, 10);
   const examMod = Object.fromEntries(allExams().map(e =>
     [`/exams/${e.slug}`, /^\d{4}-\d{2}-\d{2}$/.test(e.last_verified || '') ? e.last_verified : lastmod]));
-  const urls = ['/', '/exams', '/calendar', '/west-bengal', '/colleges', '/predictor', '/resources', '/faq', '/enquiry', '/about', '/contact', '/privacy', '/disclaimer',
+  const urls = ['/', '/exams', '/calendar', '/west-bengal', '/colleges', '/predictor', '/resources', '/faq', '/enquiry', '/about', '/contact', '/privacy', '/disclaimer', ...landingPages.map(g => g.route),
     ...allExams().map(e => `/exams/${e.slug}`), ...allColleges().map(c => `/colleges/${c.slug}`)];
-  const prio = u => u === '/' ? '1.0' : /^\/(exams|colleges)\//.test(u) ? '0.8' : '0.6';
+  const prio = u => u === '/' ? '1.0' : landingPages.some(g => g.route === u) ? '0.9' : /^\/(exams|colleges)\//.test(u) ? '0.8' : '0.6';
   res.type('application/xml').send(`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map(u => `<url><loc>${base}${u}</loc><lastmod>${examMod[u] || lastmod}</lastmod><changefreq>${u === '/' || u === '/calendar' ? 'daily' : 'weekly'}</changefreq><priority>${prio(u)}</priority></url>`).join('\n')}\n</urlset>`);
 });
 

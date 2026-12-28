@@ -42,7 +42,7 @@ const statusBadge = s => { const [t, c] = STATUS[s] || STATUS.awaiting; return `
 const GA_ID = /^G-[A-Z0-9]+$/.test(process.env.GA_MEASUREMENT_ID || '') ? process.env.GA_MEASUREMENT_ID : '';
 const gaTag = GA_ID ? `<link rel="preconnect" href="https://www.googletagmanager.com"><script async src="https://www.googletagmanager.com/gtag/js?id=${GA_ID}"></script><script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag('js',new Date());gtag('config','${GA_ID}');</script>` : '';
 
-const SITE = 'https://admission-arena-portal-production.up.railway.app';
+const SITE = 'https://www.admissionarena.in';
 const OG_IMAGE = `${SITE}/img/hero/students1.jpg`;
 const orgSchema = `<script type="application/ld+json">${JSON.stringify({
   '@context': 'https://schema.org',
@@ -109,9 +109,9 @@ ${schema}
 <p style="margin-top:12px">${waBtn('footer','Hello Admission Arena, I visited your website and need admission guidance.','WhatsApp 8240227815','btn wa small')}</p>
 <p style="margin-top:10px;font-size:.93rem">✉️ Email: ${emailLink()}<br>${callLink()}</p>
 <h4 style="margin-top:20px">Follow Admission Arena</h4>${socialLinks('social-row footer-social')}</div>
-<div><h4>Popular Exams</h4><a href="/exams/wbjee">WBJEE</a><a href="/exams/jee-main">JEE Main</a><a href="/exams/neet-ug">NEET UG</a><a href="/exams/cuet-ug">CUET UG</a><a href="/exams/kiitee">KIITEE</a><a href="/exams">All Examinations</a></div>
-<div><h4>Colleges & Predictor</h4><a href="/west-bengal">WB Admission Portal</a><a href="/colleges">College Directory</a><a href="/predictor">WBJEE Predictor</a><a href="/predictor?exam=jee-main">JEE Main Predictor</a><a href="/colleges/kiit-bhubaneswar">KIIT</a><a href="/colleges/vit-vellore">VIT Vellore</a><a href="/colleges/heritage-institute-of-technology">Heritage Institute</a></div>
-<div><h4>Company</h4><a href="/about">About Us</a><a href="/about#how-we-verify">How We Verify Information</a><a href="/contact">Contact</a><a href="/faq">Student FAQ</a><a href="/privacy">Privacy Policy</a><a href="/disclaimer">Disclaimer</a><a href="/admin">Admin Login</a></div>
+<div><h4>Popular Exams</h4><a href="/exams/wbjee">WBJEE</a><a href="/exams/jee-main">JEE Main</a><a href="/exams/neet-ug">NEET UG</a><a href="/exams/cuet-ug">CUET UG</a><a href="/exams/kiitee">KIITEE</a><a href="/exams/viteee">VITEEE</a><a href="/exams/srmjeee">SRMJEEE</a><a href="/exams">All Examinations</a></div>
+<div><h4>Colleges & Predictor</h4><a href="/west-bengal">WB Admission Portal</a><a href="/direct-admission-west-bengal">Direct Admission in West Bengal</a><a href="/admission-consultancy-kolkata">Admission Consultancy in Kolkata</a><a href="/colleges">College Directory</a><a href="/predictor">WBJEE Predictor</a><a href="/colleges/kiit-bhubaneswar">KIIT Admission</a><a href="/colleges/vit-vellore">VIT Admission</a><a href="/colleges/srm-ist">SRM Admission</a></div>
+<div><h4>Company</h4><a href="/about">About Us</a><a href="/about#how-we-verify">How We Verify Information</a><a href="/contact">Contact</a><a href="/faq">Student FAQ</a><a href="/privacy">Privacy Policy</a><a href="/disclaimer">Disclaimer</a></div>
 </div>
 <div class="foot-bottom"><span>© ${new Date().getFullYear()} Admission Arena. Information is verified from official sources; always confirm dates and fees on the official exam/college website.</span>
 <span>WhatsApp: 8240227815 · Email: ${emailLink()}</span></div>

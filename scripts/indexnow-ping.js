@@ -1,7 +1,7 @@
 // Notify IndexNow (Bing, Yandex, Seznam, Naver) about all sitemap URLs.
 // Run after a deploy/content update: node scripts/indexnow-ping.js
 const KEY = require('../data/indexnow');
-const HOST = 'admission-arena-portal-production.up.railway.app';
+const HOST = 'www.admissionarena.in';
 const BASE = `https://${HOST}`;
 (async () => {
   const xml = await (await fetch(`${BASE}/sitemap.xml`)).text();
