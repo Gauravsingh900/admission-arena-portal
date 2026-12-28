@@ -45,6 +45,13 @@ CREATE TABLE IF NOT EXISTS pageviews (
 CREATE TABLE IF NOT EXISTS updates (
   id INTEGER PRIMARY KEY AUTOINCREMENT, title TEXT, body TEXT, exam_slug TEXT, kind TEXT, published TEXT
 );
+-- Anonymous conversion events (WhatsApp/call clicks, enquiry success,
+-- predictor/finder use). Event + placement + page path only: no names,
+-- phone numbers, IPs or query strings are ever stored here.
+CREATE TABLE IF NOT EXISTS conversion_events (
+  id INTEGER PRIMARY KEY AUTOINCREMENT, event TEXT NOT NULL, context TEXT,
+  page_path TEXT, day TEXT, created_at TEXT DEFAULT CURRENT_TIMESTAMP
+);
 `);
 
 function seedAll(force = false) {
@@ -166,6 +173,8 @@ seedAll(false);
     }
   }
   // Broken official links found in crawl audit (old NTA URLs 404).
+  // Techno Main Salt Lake official site (verified live 28 Dec 2026 crawl).
+  db.prepare("UPDATE colleges SET official_website='https://technomainsaltlake.ticollege.ac.in' WHERE slug='techno-main-salt-lake' AND official_website='https://technomain.edu.in'").run();
   for (const [slug, oldUrl, newUrl] of [
     ['cmat', 'https://exams.nta.ac.in/CMAT', 'https://cmat.nta.nic.in'],
     ['cuet-pg', 'https://exams.nta.ac.in/CUET-PG', 'https://www.nta.gov.in/exams/cuet-pg/'],

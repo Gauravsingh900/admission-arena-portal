@@ -310,7 +310,7 @@ const colleges = [
     placement:'Confirm the latest placement statistics on the official website. Admission Arena does not publish unverified placement figures.',
     featured:1 },
   { slug:'techno-main-salt-lake', name:'Techno Main Salt Lake', city:'Kolkata', state:'West Bengal', location:'Sector V, Salt Lake, Kolkata',
-    official_website:'https://technomain.edu.in', established:'2001',
+    official_website:'https://technomainsaltlake.ticollege.ac.in', established:'2001',
     intro:'Techno Main Salt Lake is a leading private engineering college in Salt Lake Sector V, Kolkata, with strong demand in WBJEE counselling for CSE and allied branches.',
     courses:'B.Tech in CSE and allied branches, IT, ECE and other engineering programmes.',
     admission_routes:'WBJEE counselling, JEE Main quota and Management Quota as per rules.',

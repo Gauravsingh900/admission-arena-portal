@@ -3,11 +3,44 @@ const path = require('path');
 const crypto = require('crypto');
 require('./materialize-images');
 const { db } = require('./db');
-const { layout, crumbs, examCard, collegeCard, faqBlock, faqSchema, ctaBand, esc, waBtn, EMAIL, emailLink, statusBadge, searchForm, socialLinks } = require('./views');
+const { layout, crumbs, examCard, collegeCard, faqBlock, faqSchema, breadcrumbSchema, ctaBand, esc, waBtn, callLink, EMAIL, emailLink, statusBadge, searchForm, socialLinks } = require('./views');
 const { examFaqs, collegeFaqs, siteFaqs } = require('../data/faqs');
 
 const app = express();
 const PORT = process.env.PORT || 5100;
+// Basic security headers on every response.
+app.use((req, res, next) => {
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('X-Frame-Options', 'SAMEORIGIN');
+  res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+  res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
+  if (req.secure || req.get('x-forwarded-proto') === 'https')
+    res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
+  next();
+});
+// Gzip HTML/CSS/JS/JSON/text responses (no extra dependency; zlib is built in).
+const zlib = require('zlib');
+app.use((req, res, next) => {
+  if (!/\bgzip\b/.test(req.get('accept-encoding') || '')) return next();
+  const origSend = res.send.bind(res);
+  res.send = body => {
+    try {
+      const type = String(res.getHeader('Content-Type') || '');
+      if (typeof body === 'string' && body.length > 1024 && !res.getHeader('Content-Encoding')
+          && /(text\/|application\/(json|xml|javascript))/.test(type || 'text/html')) {
+        const gz = zlib.gzipSync(body);
+        if (gz.length < Buffer.byteLength(body)) {
+          res.setHeader('Content-Encoding', 'gzip');
+          res.setHeader('Vary', 'Accept-Encoding');
+          res.removeHeader('Content-Length');
+          return origSend(gz);
+        }
+      }
+    } catch {}
+    return origSend(body);
+  };
+  next();
+});
 app.use(express.urlencoded({ extended: true }));
 app.use(express.json());
 app.use(express.static(path.join(__dirname, '..', 'public'), { maxAge: '7d' }));
@@ -21,7 +54,7 @@ app.use((req, res, next) => {
   try {
     const ua = req.get('user-agent') || '';
     if (req.method === 'GET' && !BOT_UA.test(ua)
-        && !/^\/(api|admin|wa|favicon|css|js|img|robots|sitemap)/.test(req.path)) {
+        && !/^\/(api|admin|wa|favicon|css|js|img|robots|sitemap|llms|site\.webmanifest)/.test(req.path)) {
       const day = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
       const ip = String(req.get('x-forwarded-for') || req.ip || '').split(',')[0].trim();
       const visitor = crypto.createHash('sha256')
@@ -55,9 +88,34 @@ const parseDates = e => { try { return JSON.parse(e.dates || '[]'); } catch { re
 
 // ---------- WhatsApp click tracking ----------
 app.get('/wa', (req, res) => {
-  db.prepare('INSERT INTO wa_clicks (context,page) VALUES (?,?)').run(String(req.query.ctx || 'site'), req.get('referer') || '');
+  db.prepare('INSERT INTO wa_clicks (context,page) VALUES (?,?)').run(String(req.query.ctx || 'site').slice(0, 80), req.get('referer') || '');
+  recordConversion('whatsapp_click', String(req.query.ctx || 'site'), pagePathOf(req.get('referer')));
   const msg = encodeURIComponent(req.query.msg || 'Hello Admission Arena, I need admission guidance.');
   res.redirect(`https://wa.me/918240227815?text=${msg}`);
+});
+
+// ---------- Conversion events (anonymous, built-in) ----------
+// Allowlisted events only; stores event + placement + page path + day.
+// No names, phone numbers, IPs, form values or search text, ever.
+const CONVERSION_EVENTS = new Set(['whatsapp_click', 'call_click', 'enquiry_submit',
+  'predictor_use', 'college_finder_use', 'search_use', 'enquiry_form_view']);
+const pagePathOf = ref => { try { return new URL(ref || '').pathname.slice(0, 200); } catch { return ''; } };
+function recordConversion(event, context, pagePath) {
+  try {
+    if (!CONVERSION_EVENTS.has(event)) return;
+    const day = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
+    db.prepare('INSERT INTO conversion_events (event,context,page_path,day) VALUES (?,?,?,?)')
+      .run(event, String(context || '').slice(0, 80), String(pagePath || '').split('?')[0].slice(0, 200), day);
+  } catch {}
+}
+app.post('/api/event', (req, res) => {
+  const ua = req.get('user-agent') || '';
+  const b = req.body || {};
+  // WhatsApp clicks are already recorded server-side by /wa; ignore the
+  // client copy so they are not double-counted in the built-in stats.
+  if (!BOT_UA.test(ua) && b.event !== 'whatsapp_click')
+    recordConversion(String(b.event || ''), b.context, b.page);
+  res.status(204).end();
 });
 // Ranking: exact name > name-prefix > word-prefix > name-contains > other-field match.
 // Within a tier exams beat colleges (VITEEE/KIITEE before VIT/KIIT college pages),
@@ -103,7 +161,7 @@ app.get('/', (req, res) => {
   const colleges = allColleges().filter(c => c.state === 'West Bengal' && c.featured).slice(0, 6);
   const famousSlugs = ['kiit-bhubaneswar','vit-vellore','srm-ist','bits-pilani','manipal','nit-trichy'];
   const famous = famousSlugs.map(slug => allColleges().find(c => c.slug === slug)).filter(Boolean);
-  const body = `
+  let body = `
   <section class="hero"><div class="wrap"><div class="hero-grid"><div>
     <p class="kicker" style="color:#fdba74">Admission Arena</p>
     <h1>Every Entrance Exam. Every Important Update. <span class="hl">One Platform.</span></h1>
@@ -123,9 +181,9 @@ app.get('/', (req, res) => {
     </div>
   </div>
   <div class="collage">
-    <img src="/img/hero/students1.jpg" alt="College students on campus">
-    <img src="/img/hero/heritage.jpg" alt="Heritage Institute of Technology campus">
-    <img src="/img/hero/students2.jpg" alt="Students studying together">
+    <img src="/img/hero/students1.jpg" alt="College students on campus" width="1200" height="800" fetchpriority="high">
+    <img src="/img/hero/heritage.jpg" alt="Heritage Institute of Technology campus" width="1067" height="800" loading="lazy" decoding="async">
+    <img src="/img/hero/students2.jpg" alt="Students studying together" width="1199" height="800" loading="lazy" decoding="async">
   </div></div></div></section>
 
   <section class="block"><div class="wrap">
@@ -180,11 +238,28 @@ app.get('/', (req, res) => {
     <p style="margin-top:12px;color:var(--muted)">Prefer email? Write to us at ${emailLink()} — WhatsApp is fastest for admission guidance.</p>
     <p style="margin-top:18px;font-weight:700;color:var(--navy)">Follow us for daily admission updates:</p>
     <div style="margin-top:10px">${socialLinks()}</div></div>
-    <img src="/img/hero/students3.jpg" alt="Students on a college campus" style="border-radius:20px;height:320px;width:100%;object-fit:cover">
+    <img src="/img/hero/students3.jpg" alt="Students on a college campus" width="1200" height="800" loading="lazy" decoding="async" style="border-radius:20px;height:320px;width:100%;object-fit:cover">
   </div></div></section>`;
+  const homeFaqs = siteFaqs.slice(0, 5);
+  body += `
+  <section class="block"><div class="wrap">
+    <div class="sec-head"><div><p class="kicker">How We Work</p><h2>How Admission Arena Verifies Information</h2>
+    <p>Admission decisions are too important for rumours. This is exactly how the information on this site is checked.</p></div>
+    <a class="btn ghost small" href="/about#how-we-verify">About Admission Arena →</a></div>
+    <div class="grid c3">
+      <article class="card"><h3>Official sources only</h3><p>Exam dates, fees, eligibility and counselling rules are taken from the official exam authority or institute website, linked on every exam page with the date we last verified it.</p></article>
+      <article class="card"><h3>Unconfirmed means we say so</h3><p>Where a notification is not out, the page clearly says “Official Notification Awaited” instead of showing a guessed date. Cutoffs are labelled with year, round, category and quota.</p></article>
+      <article class="card"><h3>No admission guarantees</h3><p>Previous-year closing ranks are a guide for planning, never a promise of a seat. Admission Arena is an independent guidance platform, not affiliated with any exam authority or college.</p></article>
+    </div>
+  </div></section>
+  <section class="block alt"><div class="wrap" style="max-width:860px">
+    <div class="sec-head"><div><p class="kicker">Student Questions</p><h2>Admission Questions, Answered Directly</h2></div>
+    <a class="btn ghost small" href="/faq">All FAQs →</a></div>
+    ${faqBlock(homeFaqs)}
+  </div></section>`;
   res.send(layout({ title: 'Entrance Exams, Cutoffs, Counselling & College Admissions', path: '/',
     desc: 'Admission Arena — every entrance exam, important date, cutoff, fees and counselling update in one platform. JEE, WBJEE, NEET, CUET and West Bengal college admissions with free WhatsApp guidance.',
-    body }));
+    body, schema: faqSchema(homeFaqs) }));
 });
 
 // ---------- Search (exams, colleges, FAQs) ----------
@@ -210,7 +285,7 @@ app.get('/search', (req, res) => {
   }
   const body = `${crumbs([['Home','/'],['Search']])}
   <section class="block"><div class="wrap">
-    <div class="sec-head"><div><h2>Search results ${q ? `for “${esc(req.query.q)}”` : ''}</h2>
+    <div class="sec-head"><div><h1 style="font-size:1.65rem;color:var(--navy)">Search results ${q ? `for “${esc(req.query.q)}”` : ''}</h1>
     <p>${exams.length} exams • ${colleges.length} colleges • ${faqs.length} answers</p></div></div>
     <div style="margin-bottom:28px">${searchForm('searchbar', 'Search exams, colleges, questions...')}</div>
     ${exams.length ? `<h3 style="color:var(--navy);margin-bottom:14px">Examinations</h3><div class="grid c3">${exams.slice(0,9).map(examCard).join('')}</div>` : ''}
@@ -220,7 +295,7 @@ app.get('/search', (req, res) => {
     ${!exams.length && !colleges.length && !faqs.length ? `<div class="notice">No results found. Try “WBJEE”, “NEET”, “Heritage” — or ask us directly on WhatsApp.</div>
       <p>${waBtn('search-empty', `Hello Admission Arena, I searched for ${req.query.q || ''} on your website and need guidance.`)}</p>` : ''}
   </div></section>`;
-  res.send(layout({ title: `Search: ${req.query.q || 'Exams & Colleges'}`, path: '/search', desc: 'Search entrance exams, colleges, cutoffs and student questions on Admission Arena.', body }));
+  res.send(layout({ noindex: true, title: `Search: ${req.query.q || 'Exams & Colleges'}`, path: '/search', desc: 'Search entrance exams, colleges, cutoffs and student questions on Admission Arena.', body }));
 });
 
 // ---------- Exams list ----------
@@ -237,9 +312,9 @@ app.get('/exams', (req, res) => {
   </div></div></div>
   <section class="block"><div class="wrap">
     <form class="filters" method="get">
-      <select name="category"><option value="">All Categories</option>
+      <select name="category" aria-label="Filter by category"><option value="">All Categories</option>
         ${CATEGORIES.map(([n]) => `<option ${cat === n ? 'selected' : ''}>${n}</option>`).join('')}</select>
-      <select name="status"><option value="">All Status</option>
+      <select name="status" aria-label="Filter by status"><option value="">All Status</option>
         <option value="open" ${status==='open'?'selected':''}>Application Open</option>
         <option value="announced" ${status==='announced'?'selected':''}>Dates Announced</option>
         <option value="counselling" ${status==='counselling'?'selected':''}>Counselling Ongoing</option>
@@ -257,7 +332,7 @@ app.get('/exams', (req, res) => {
 // ---------- Exam detail ----------
 app.get('/exams/:slug', (req, res) => {
   const e = db.prepare('SELECT * FROM exams WHERE slug=?').get(req.params.slug);
-  if (!e) return res.status(404).send(layout({ noindex: true, title: 'Not Found', desc: 'Page not found', body: '<section class="block"><div class="wrap"><h2>Exam not found</h2><p><a href="/exams">Browse all exams →</a></p></div></section>' }));
+  if (!e) return res.status(404).send(layout({ noindex: true, title: 'Not Found', desc: 'Page not found', body: '<section class="block"><div class="wrap"><h1 style="color:var(--navy)">Exam not found</h1><p><a href="/exams">Browse all exams →</a></p></div></section>' }));
   const dates = parseDates(e);
   const faqs = examFaqs(e);
   const related = allExams().filter(x => x.category === e.category && x.slug !== e.slug).slice(0, 3);
@@ -303,7 +378,7 @@ app.get('/exams/:slug', (req, res) => {
   </aside></div></div>`;
   res.send(layout({ title: `${e.name} 2027 — Exam Date, Application Form, Eligibility, Syllabus`, path: `/exams/${e.slug}`,
     desc: `${e.name}: important dates, application form, eligibility, exam pattern, syllabus, counselling and FAQs. ${e.verification_status}. Official website and verified updates on Admission Arena.`,
-    body, schema: faqSchema(faqs) }));
+    body, schema: faqSchema(faqs) + breadcrumbSchema([['Home','/'],['Examinations','/exams'],[e.name]]) }));
 });
 
 // ---------- Calendar ----------
@@ -339,9 +414,9 @@ app.get('/calendar', (req, res) => {
   </div></div></div>
   <section class="block"><div class="wrap">
     <form class="filters" method="get">
-      <select name="category"><option value="">All Categories</option>${CATEGORIES.map(([n]) => `<option ${category===n?'selected':''}>${n}</option>`).join('')}</select>
-      <select name="month"><option value="">All Months</option>${months.map(m => `<option value="${m}" ${month===m?'selected':''}>${monthName(m)}</option>`).join('')}</select>
-      <select name="status"><option value="">All Status</option><option value="open" ${status==='open'?'selected':''}>Application Open</option><option value="announced" ${status==='announced'?'selected':''}>Dates Announced</option><option value="counselling" ${status==='counselling'?'selected':''}>Counselling Ongoing</option><option value="expected" ${status==='expected'?'selected':''}>Tentative / Expected</option><option value="awaiting" ${status==='awaiting'?'selected':''}>Notification Awaited</option></select>
+      <select name="category" aria-label="Filter by category"><option value="">All Categories</option>${CATEGORIES.map(([n]) => `<option ${category===n?'selected':''}>${n}</option>`).join('')}</select>
+      <select name="month" aria-label="Filter by month"><option value="">All Months</option>${months.map(m => `<option value="${m}" ${month===m?'selected':''}>${monthName(m)}</option>`).join('')}</select>
+      <select name="status" aria-label="Filter by status"><option value="">All Status</option><option value="open" ${status==='open'?'selected':''}>Application Open</option><option value="announced" ${status==='announced'?'selected':''}>Dates Announced</option><option value="counselling" ${status==='counselling'?'selected':''}>Counselling Ongoing</option><option value="expected" ${status==='expected'?'selected':''}>Tentative / Expected</option><option value="awaiting" ${status==='awaiting'?'selected':''}>Notification Awaited</option></select>
       <button class="btn small">Filter</button>
     </form>
     ${Object.keys(byMonth).length ? Object.entries(byMonth).map(([m, evs]) => `
@@ -399,11 +474,11 @@ app.get('/colleges', (req, res) => {
     <p>KIIT, VIT, SRM, BITS, Manipal, LPU, Amity, IITs, NITs and West Bengal colleges. Filter by name, state, city and branch — admission routes, verified fees where available, and historical cutoffs.</p>
   </div></div></div>
   <section class="block"><div class="wrap">
-    <form class="filters" method="get">
-      <input type="text" name="q" value="${esc(q)}" placeholder="College name...">
-      <select name="state"><option value="">All States</option>${states.map(c => `<option ${state===c?'selected':''}>${c}</option>`).join('')}</select>
-      <select name="city"><option value="">All Cities</option>${cities.map(c => `<option ${city===c?'selected':''}>${c}</option>`).join('')}</select>
-      <select name="branch"><option value="">All Branches</option>${['CSE','IT','ECE','Mechanical','Civil','Electrical'].map(b => `<option ${branch===b?'selected':''}>${b}</option>`).join('')}</select>
+    <form class="filters" method="get" data-track-form="college_finder_use" data-track-context="colleges">
+      <input type="text" name="q" value="${esc(q)}" placeholder="College name..." aria-label="College name">
+      <select name="state" aria-label="Filter by state"><option value="">All States</option>${states.map(c => `<option ${state===c?'selected':''}>${c}</option>`).join('')}</select>
+      <select name="city" aria-label="Filter by city"><option value="">All Cities</option>${cities.map(c => `<option ${city===c?'selected':''}>${c}</option>`).join('')}</select>
+      <select name="branch" aria-label="Filter by branch"><option value="">All Branches</option>${['CSE','IT','ECE','Mechanical','Civil','Electrical'].map(b => `<option ${branch===b?'selected':''}>${b}</option>`).join('')}</select>
       <button class="btn small">Find Colleges</button>
       <a class="btn small navy" href="/predictor">Predict by Rank →</a>
     </form>
@@ -416,11 +491,11 @@ app.get('/colleges', (req, res) => {
 
 app.get('/colleges/:slug', (req, res) => {
   const c = db.prepare('SELECT * FROM colleges WHERE slug=?').get(req.params.slug);
-  if (!c) return res.status(404).send(layout({ noindex: true, title: 'Not Found', desc: 'College not found', body: '<section class="block"><div class="wrap"><h2>College not found</h2><p><a href="/colleges">Browse colleges →</a></p></div></section>' }));
+  if (!c) return res.status(404).send(layout({ noindex: true, title: 'Not Found', desc: 'College not found', body: '<section class="block"><div class="wrap"><h1 style="color:var(--navy)">College not found</h1><p><a href="/colleges">Browse colleges →</a></p></div></section>' }));
   const cutoffs = db.prepare('SELECT * FROM cutoffs WHERE college_slug=? ORDER BY closing_rank').all(c.slug);
   const faqs = collegeFaqs(c, cutoffs);
   const body = `${crumbs([['Home','/'],['Colleges','/colleges'],[c.name]])}
-  <div class="wrap"><img class="college-hero-img" src="/img/colleges/${c.slug}.jpg" alt="${esc(c.name)} campus" onerror="this.src='/img/hero/students1.jpg'">
+  <div class="wrap"><img class="college-hero-img" src="/img/colleges/${c.slug}.jpg" alt="${esc(c.name)} campus" width="1200" height="675" fetchpriority="high" onerror="this.src='/img/hero/students1.jpg'">
   <p class="photo-credit">Campus photo: ${esc(c.name)} (source recorded in project photo-sources; confirm latest campus facilities on the official website).</p>
   <div class="page-hero"><div class="wrap">
     <div class="pill-row"><span class="badge cat">${esc(c.city)}, ${esc(c.state)}</span>${c.established ? `<span class="badge announced">Est. ${esc(c.established)}</span>` : ''}</div>
@@ -441,6 +516,7 @@ app.get('/colleges/:slug', (req, res) => {
       <div class="disclaimer">Historical closing ranks are a guide for the next cycle, not a guarantee. Actual allotment depends on the current year counselling rules, seats, category and student preferences.</div>`
       : `<div class="notice blue">No verified closing-rank data is published for this college on Admission Arena yet. ${c.slug === 'iem-kolkata' ? 'IEM does not admit through WBJEE counselling, so there is no WBJEE cutoff for IEM.' : 'Check the official counselling data for its admission route or ask us on WhatsApp.'}</div>`}
     <h2>Frequently Asked Questions</h2>${faqBlock(faqs)}
+    <div class="disclaimer"><b>How to verify this page:</b> fees, eligibility and admission rules are decided by ${esc(c.name)} and can change by academic year — confirm the current figures on the <a href="${esc(c.official_website)}" target="_blank" rel="noopener">official website ↗</a> before applying or paying any fee.${cutoffs.length ? ` Closing ranks above are historical data (${cutoffs[0].exam} ${cutoffs[0].year}, ${esc(cutoffs[0].round)}, ${esc(cutoffs[0].category)}, ${esc(cutoffs[0].quota)} quota) and are a guide, not a guarantee.` : ''} Admission Arena is independent and not affiliated with this institute.</div>
   </article>
   <aside class="side">
     <div class="card"><h3>College Snapshot</h3>
@@ -454,9 +530,14 @@ app.get('/colleges/:slug', (req, res) => {
       <p style="margin-top:14px">${waBtn('college-' + c.slug, `Hello Admission Arena, I need guidance regarding admission in ${c.name}.`, 'Ask on WhatsApp')}</p>
     </div>
   </aside></div></div>`;
+  const collegeSchema = `<script type="application/ld+json">${JSON.stringify({
+    '@context': 'https://schema.org', '@type': 'CollegeOrUniversity', name: c.name,
+    url: c.official_website, sameAs: [c.official_website],
+    address: { '@type': 'PostalAddress', addressLocality: c.city, addressRegion: c.state, addressCountry: 'IN' },
+  })}</script>`;
   res.send(layout({ title: `${c.name} — Fees, Cutoff, Branches, Placements & Admission`, path: `/colleges/${c.slug}`,
     desc: `${c.name}, ${c.city}: admission routes, branches, fee structure, placements and previous-year cutoff with counselling guidance.`,
-    body, schema: faqSchema(faqs) }));
+    body, schema: faqSchema(faqs) + breadcrumbSchema([['Home','/'],['Colleges','/colleges'],[c.name]]) + collegeSchema }));
 });
 
 // ---------- Predictor ----------
@@ -496,16 +577,16 @@ app.get('/predictor', (req, res) => {
       <a href="/predictor?exam=jee-main" class="${isJee ? 'on' : ''}">JEE Main Predictor (NIT / IIIT)</a>
     </div>
     <div class="card" style="max-width:760px">
-      <form method="get">
+      <form method="get" data-track-form="predictor_use" data-track-context="${examKey}">
         <input type="hidden" name="exam" value="${examKey}">
         <div class="grid c2">
-          <div class="field"><label>Examination</label><select onchange="location.href='/predictor?exam='+this.value">
+          <div class="field"><label for="pred-exam">Examination</label><select id="pred-exam" onchange="location.href='/predictor?exam='+this.value">
             <option value="wbjee" ${!isJee ? 'selected' : ''}>WBJEE</option>
             <option value="jee-main" ${isJee ? 'selected' : ''}>JEE Main</option></select></div>
-          <div class="field"><label>Your ${isJee ? 'JEE Main CRL Rank' : 'WBJEE Rank'}</label><input type="number" name="rank" min="1" required value="${rank > 0 ? rank : ''}" placeholder="${isJee ? 'e.g. 8000' : 'e.g. 15000'}"></div>
-          <div class="field"><label>Your Category (results use General/Open data)</label><select name="category">${['General','OBC','SC','ST','EWS','TFW'].map(x => `<option ${category===x?'selected':''}>${x}</option>`).join('')}</select>
+          <div class="field"><label for="pred-rank">Your ${isJee ? 'JEE Main CRL Rank' : 'WBJEE Rank'}</label><input id="pred-rank" type="number" name="rank" min="1" required value="${rank > 0 ? rank : ''}" placeholder="${isJee ? 'e.g. 8000' : 'e.g. 15000'}"></div>
+          <div class="field"><label for="pred-category">Your Category (results use General/Open data)</label><select id="pred-category" name="category">${['General','OBC','SC','ST','EWS','TFW'].map(x => `<option ${category===x?'selected':''}>${x}</option>`).join('')}</select>
           <p class="meta">Our verified dataset has General/Open closing ranks only, so every result below is based on General data. For OBC/SC/ST/EWS/TFW the actual closing ranks are usually more relaxed — treat these results as conservative.</p></div>
-          <div class="field"><label>Preferred Branch</label><select name="branch">${(isJee ? ['CSE'] : ['CSE','IT','ECE','Electrical','Mechanical','Civil']).map(b => `<option ${branch===b?'selected':''}>${b}</option>`).join('')}</select>
+          <div class="field"><label for="pred-branch">Preferred Branch</label><select id="pred-branch" name="branch">${(isJee ? ['CSE'] : ['CSE','IT','ECE','Electrical','Mechanical','Civil']).map(b => `<option ${branch===b?'selected':''}>${b}</option>`).join('')}</select>
           ${isJee ? '<p class="meta">JEE dataset currently covers CSE (plus IIIT Allahabad IT). Other branches coming soon.</p>' : ''}</div>
         </div>
         <button class="btn" type="submit">Predict Colleges</button>
@@ -581,22 +662,23 @@ function enquiryPage(res, { values = {}, error = '', done = false, status = 200 
   const quals = ['Class 10','Class 12','12th Pass','Diploma','Graduate','Other'];
   const body = `${crumbs([['Home','/'],['Enquiry']])}
   <section class="block"><div class="wrap" style="max-width:760px">
-    <div class="sec-head"><div><p class="kicker">Free Guidance</p><h2>Student Enquiry Form</h2>
+    <div class="sec-head"><div><p class="kicker">Free Guidance</p><h1 style="font-size:1.65rem;color:var(--navy)">Student Enquiry Form</h1>
     <p>Fill this form and our counsellor will contact you on WhatsApp. Your details are used only for admission guidance. Prefer email? Write to ${emailLink()}.</p></div></div>
     ${done ? '<div class="success">✅ Thank you! Your enquiry has been saved. We will contact you on WhatsApp shortly. For faster help, message us now.</div>' : ''}
     ${error ? `<div class="error" role="alert">⚠️ ${esc(error)} Your filled details are kept below — please correct and submit again.</div>` : ''}
     <div class="card"><form method="post" action="/enquiry">
       <div class="grid c2">
-        <div class="field"><label>Student Name *</label><input name="name" required value="${v('name')}"></div>
-        <div class="field"><label>WhatsApp Number * (10-digit Indian mobile)</label><input name="whatsapp" type="tel" inputmode="tel" autocomplete="tel" required pattern="[+0-9 -]{10,15}" title="Enter a valid 10-digit Indian mobile number" placeholder="e.g. 9876543210" value="${v('whatsapp')}"></div>
-        <div class="field"><label>Current Qualification</label><select name="qualification"><option value="" ${!values.qualification ? 'selected' : ''}>Select qualification</option>${quals.map(q => `<option ${values.qualification === q ? 'selected' : ''}>${q}</option>`).join('')}</select></div>
-        <div class="field"><label>Preferred Course</label><input name="course" placeholder="e.g. B.Tech CSE" value="${v('course')}"></div>
-        <div class="field"><label>Entrance Examination</label><input name="exam" placeholder="e.g. WBJEE / JEE Main / NEET" value="${v('exam')}"></div>
-        <div class="field"><label>State</label><input name="state" placeholder="e.g. West Bengal" value="${v('state')}"></div>
-        <div class="field"><label>Rank (if available)</label><input name="rank" placeholder="e.g. 15000" value="${v('rank')}"></div>
+        <div class="field"><label for="enq-name">Student Name *</label><input id="enq-name" name="name" autocomplete="name" required value="${v('name')}"></div>
+        <div class="field"><label for="enq-whatsapp">WhatsApp Number * (10-digit Indian mobile)</label><input id="enq-whatsapp" name="whatsapp" type="tel" inputmode="tel" autocomplete="tel" required pattern="[+0-9 -]{10,15}" title="Enter a valid 10-digit Indian mobile number" placeholder="e.g. 9876543210" value="${v('whatsapp')}"></div>
+        <div class="field"><label for="enq-qualification">Current Qualification</label><select id="enq-qualification" name="qualification"><option value="" ${!values.qualification ? 'selected' : ''}>Select qualification</option>${quals.map(q => `<option ${values.qualification === q ? 'selected' : ''}>${q}</option>`).join('')}</select></div>
+        <div class="field"><label for="enq-course">Preferred Course</label><input id="enq-course" name="course" placeholder="e.g. B.Tech CSE" value="${v('course')}"></div>
+        <div class="field"><label for="enq-exam">Entrance Examination</label><input id="enq-exam" name="exam" placeholder="e.g. WBJEE / JEE Main / NEET" value="${v('exam')}"></div>
+        <div class="field"><label for="enq-state">State</label><input id="enq-state" name="state" placeholder="e.g. West Bengal" value="${v('state')}"></div>
+        <div class="field"><label for="enq-rank">Rank (if available)</label><input id="enq-rank" name="rank" placeholder="e.g. 15000" value="${v('rank')}"></div>
       </div>
-      <div class="field"><label>Your Query</label><textarea name="query" rows="4" placeholder="Tell us what you need help with...">${v('query')}</textarea></div>
+      <div class="field"><label for="enq-query">Your Query</label><textarea id="enq-query" name="query" rows="4" placeholder="Tell us what you need help with...">${v('query')}</textarea></div>
       <div class="field"><label style="font-weight:500"><input type="checkbox" name="consent" value="1" required style="width:auto" ${values.consent ? 'checked' : ''}> I agree that Admission Arena may contact me on WhatsApp regarding admission guidance. See <a href="/privacy">Privacy Policy</a>.</label></div>
+      <div style="position:absolute;left:-9999px" aria-hidden="true"><label>Leave this field empty<input name="website" tabindex="-1" autocomplete="off"></label></div>
       <button class="btn" type="submit">Submit Enquiry</button>
       ${waBtn('enquiry', 'Hello Admission Arena, I need admission guidance.', 'Or Chat Directly on WhatsApp', 'btn wa')}
     </form></div>
@@ -607,6 +689,7 @@ function enquiryPage(res, { values = {}, error = '', done = false, status = 200 
 app.get('/enquiry', (req, res) => enquiryPage(res, { done: !!req.query.done }));
 app.post('/enquiry', (req, res) => {
   const b = req.body || {};
+  if (b.website) return res.redirect('/enquiry?done=1'); // honeypot: silently drop bots
   const values = { name: b.name || '', whatsapp: b.whatsapp || '', qualification: b.qualification || '',
     course: b.course || '', exam: b.exam || '', state: b.state || '', rank: b.rank || '',
     query: b.query || '', consent: b.consent || '' };
@@ -622,6 +705,7 @@ app.post('/enquiry', (req, res) => {
     course: b.course || '', exam: b.exam || '', state: b.state || '', rank: b.rank || '', query: b.query || '' };
   db.prepare('INSERT INTO enquiries (name,whatsapp,qualification,course,exam,state,rank,query,consent) VALUES (?,?,?,?,?,?,?,?,1)')
     .run(enquiry.name, enquiry.whatsapp, enquiry.qualification, enquiry.course, enquiry.exam, enquiry.state, enquiry.rank, enquiry.query);
+  recordConversion('enquiry_submit', 'enquiry_form', '/enquiry');
   // Email backup: hosting disk can reset on redeploy, so every enquiry is also
   // emailed to Admission Arena's inbox where it cannot be lost. Fire-and-forget;
   // a mail failure never blocks the student's submission.
@@ -640,30 +724,41 @@ const simple = (route, title, desc, html) => app.get(route, (req, res) =>
   res.send(layout({ title, path: route, desc, body: `${crumbs([['Home','/'],[title]])}<section class="block"><div class="wrap prose" style="max-width:860px">${html}</div></section>` })));
 
 simple('/about', 'About Admission Arena', 'About Admission Arena — educational consultancy and admission guidance for students across India, with a special focus on West Bengal.',
-  `<h2>About Admission Arena</h2>
+  `<h1 style="color:var(--navy);font-size:1.8rem;margin-bottom:12px">About Admission Arena</h1>
    <p><b>Admission Arena</b> is an educational consultancy and admission guidance platform. Our tagline says it plainly: <b>Your Complete Guide to College Admissions.</b></p>
    <p>Students visit Admission Arena to find accurate information about entrance examinations, application forms, important dates, eligibility, syllabus, results, counselling and college admissions. When confusion arises — which exam, which college, which branch, how counselling works — our counsellors help personally on WhatsApp.</p>
    <h2>What we help with</h2><ul><li>Examination selection and application guidance</li><li>College and branch selection based on rank, budget and career goals</li><li>Counselling choice filling and seat allotment guidance</li><li>Understanding eligibility, fees and admission procedures</li><li>West Bengal admissions: WBJEE, JENPAS, JELET and college directory</li></ul>
-   <h2>Our accuracy promise</h2><p>We never invent examination dates or fees. Every record shows its verification status and last-verified date, and unconfirmed information is clearly marked “Official Notification Awaited” with a link to the official source.</p>
+   <h2 id="how-we-verify">How we verify information</h2>
+   <p>We never invent examination dates, fees, cutoffs or placements. Exam information comes from the official exam authority website; college fees and placement figures are shown only where verified from official or NIRF sources. Every exam page shows its source link, verification status and last-verified date, and unconfirmed information is clearly marked “Official Notification Awaited”.</p>
+   <ul><li><b>Cutoffs:</b> previous-year closing ranks are always labelled with year, round, category and quota. They are a planning guide, not a guarantee — cutoffs move every year.</li>
+   <li><b>Corrections:</b> when an official notice changes a date or rule, the page is updated from that notice. If you spot an error, message us on WhatsApp with the official link and we will check it.</li>
+   <li><b>Independence:</b> Admission Arena is an independent guidance platform. We are not affiliated with any examination authority, counselling body or college, and we never guarantee admission or placement.</li>
+   <li><b>What guidance costs:</b> initial guidance on WhatsApp is free. Any paid service, if applicable, is explained clearly before you decide — no hidden charges, and never pay cash to anyone promising a guaranteed seat.</li></ul>
+   <h2>Who Admission Arena helps</h2>
+   <p>Our primary focus is West Bengal — Kolkata, Howrah and surrounding areas — including WBJEE, JENPAS and state counselling, alongside all-India exams such as JEE Main, NEET and CUET and well-known private universities. Students from anywhere in India are welcome to ask.</p>
    <p>${waBtn('about', 'Hello Admission Arena, I want to know about your admission guidance.', 'Talk to Admission Arena')}</p>
-   <p>You can also email us at ${emailLink()}.</p>`);
+   <p style="margin-top:12px">WhatsApp / call: ${callLink('8240227815')} · Email: ${emailLink()}</p>`);
 
 simple('/contact', 'Contact Admission Arena', `Contact Admission Arena on WhatsApp at 8240227815 or by email at ${EMAIL} for admission guidance.`,
-  `<h2>Contact Us</h2>
+  `<h1 style="color:var(--navy);font-size:1.8rem;margin-bottom:12px">Contact Us</h1>
    <p>The fastest way to reach Admission Arena is WhatsApp. Share your exam, rank or marks, preferred course and budget for personalised guidance.</p>
    <p>${waBtn('contact', 'Hello Admission Arena, I need admission guidance.', 'WhatsApp: 8240227815')}</p>
+   <p style="margin-top:16px"><b>Call:</b> ${callLink('8240227815')}</p>
    <p style="margin-top:16px"><b>Email:</b> ${emailLink()}</p>
+   <p style="margin-top:16px">For a faster, useful reply, share: your exam and rank or marks, preferred course and branch, category and domicile state, and your approximate budget. Please do not send passwords, OTPs or payment details to anyone claiming to arrange admission.</p>
    <p style="margin-top:16px">Prefer a form? Use the <a href="/enquiry">Student Enquiry Form</a> and we will contact you.</p>
    <p>Primary service area: West Bengal (Kolkata, Howrah and surrounding areas). Students from all over India are welcome.</p>`);
 
 simple('/privacy', 'Privacy Policy', 'Admission Arena privacy policy — how student enquiry data is used and protected.',
-  `<h2>Privacy Policy</h2>
+  `<h1 style="color:var(--navy);font-size:1.8rem;margin-bottom:12px">Privacy Policy</h1>
    <p>Admission Arena collects only the information you submit through the enquiry form (name, WhatsApp number, qualification, course preference, examination, state, rank and query) with your consent, solely to provide admission guidance.</p>
-   <ul><li>Your data is never sold to third parties.</li><li>We contact you only regarding admission guidance you requested.</li><li>WhatsApp button clicks are counted anonymously for analytics; message content stays between you and us on WhatsApp.</li><li>Website visits are counted anonymously (page, device type, referring site) with no cookies and no IP addresses stored, only to understand which information students need.</li><li>You may ask us to delete your enquiry data anytime on WhatsApp or by email at ${emailLink()}.</li></ul>
+   <ul><li>Your data is never sold to third parties.</li><li>We contact you only regarding admission guidance you requested.</li><li>WhatsApp button clicks are counted anonymously for analytics; message content stays between you and us on WhatsApp.</li><li>Website visits are counted anonymously (page, device type, referring site) with no cookies and no IP addresses stored, only to understand which information students need.</li>
+   <li>Anonymous conversion events are counted the same way — for example that a WhatsApp button was clicked, the predictor was used, or an enquiry was submitted. These counts store only the event type, button placement, page and date: never your name, phone number, form answers or search text.</li>
+   <li>If Google Analytics is enabled on this site, Google may set cookies and process usage data under Google's privacy policy. The built-in anonymous counting described above works without cookies either way.</li><li>You may ask us to delete your enquiry data anytime on WhatsApp or by email at ${emailLink()}.</li></ul>
    <p>External links on this site go to official examination and college websites, which have their own privacy policies.</p>`);
 
 simple('/disclaimer', 'Disclaimer', 'Admission Arena disclaimer — information accuracy, historical cutoffs and no admission guarantee.',
-  `<h2>Disclaimer</h2>
+  `<h1 style="color:var(--navy);font-size:1.8rem;margin-bottom:12px">Disclaimer</h1>
    <ul><li>Admission Arena is an independent educational guidance platform, not affiliated with any examination authority or college unless stated.</li>
    <li>Examination dates, fees, eligibility and rules are decided by the respective authorities and may change through official notices. Always confirm on the official website linked on each page.</li>
    <li>Historical cutoff data is labelled with year, round, category and quota and is a guide only — never a guarantee of admission.</li>
@@ -676,13 +771,36 @@ const INDEXNOW_KEY = require('../data/indexnow');
 app.get(`/${INDEXNOW_KEY}.txt`, (req, res) => res.type('text/plain').send(INDEXNOW_KEY));
 app.get('/robots.txt', (req, res) => res.type('text/plain')
   .send(`User-agent: *\nAllow: /\nDisallow: /admin\nDisallow: /api/\nDisallow: /wa\nDisallow: /search\nSitemap: ${SITE_BASE}/sitemap.xml\n`));
+// llms.txt: a plain-language map of the site for AI answer engines (AEO).
+app.get('/llms.txt', (req, res) => res.type('text/plain').send(`# Admission Arena
+
+> Your Complete Guide to College Admissions. Entrance exam dates, eligibility, cutoffs, fees and counselling guidance for students across India, with a West Bengal focus (WBJEE, JENPAS, Kolkata/Howrah colleges). Independent guidance platform; not affiliated with any exam authority or college. No admission or placement is ever guaranteed.
+
+## Accuracy policy
+- Exam dates, fees and rules come from official exam authority / institute websites, linked on each page with a last-verified date.
+- Unconfirmed information is marked "Official Notification Awaited" instead of showing guessed dates.
+- Cutoffs are previous-year closing ranks labelled with year, round, category and quota; they are a guide, not a guarantee.
+
+## Key pages
+- [Entrance examinations](${SITE_BASE}/exams): JEE, WBJEE, NEET, CUET, CAT, CLAT and more
+- [Exam calendar](${SITE_BASE}/calendar): officially announced application, exam and counselling dates
+- [West Bengal portal](${SITE_BASE}/west-bengal): WBJEE and WB college directory with verified cutoffs
+- [College finder](${SITE_BASE}/colleges): famous colleges in India and West Bengal
+- [College predictor](${SITE_BASE}/predictor): colleges by WBJEE / JEE Main rank from verified closing ranks
+- [Student FAQ](${SITE_BASE}/faq): direct answers to common admission questions
+- [About / how we verify](${SITE_BASE}/about): verification method and independence
+- [Contact](${SITE_BASE}/contact): WhatsApp/call 8240227815, email ${EMAIL}
+- [Sitemap](${SITE_BASE}/sitemap.xml)
+`));
 app.get('/sitemap.xml', (req, res) => {
   const base = SITE_BASE; // always absolute https, never the proxy's http
   const lastmod = new Date().toISOString().slice(0, 10);
+  const examMod = Object.fromEntries(allExams().map(e =>
+    [`/exams/${e.slug}`, /^\d{4}-\d{2}-\d{2}$/.test(e.last_verified || '') ? e.last_verified : lastmod]));
   const urls = ['/', '/exams', '/calendar', '/west-bengal', '/colleges', '/predictor', '/resources', '/faq', '/enquiry', '/about', '/contact', '/privacy', '/disclaimer',
     ...allExams().map(e => `/exams/${e.slug}`), ...allColleges().map(c => `/colleges/${c.slug}`)];
   const prio = u => u === '/' ? '1.0' : /^\/(exams|colleges)\//.test(u) ? '0.8' : '0.6';
-  res.type('application/xml').send(`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map(u => `<url><loc>${base}${u}</loc><lastmod>${lastmod}</lastmod><changefreq>${u === '/' || u === '/calendar' ? 'daily' : 'weekly'}</changefreq><priority>${prio(u)}</priority></url>`).join('\n')}\n</urlset>`);
+  res.type('application/xml').send(`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map(u => `<url><loc>${base}${u}</loc><lastmod>${examMod[u] || lastmod}</lastmod><changefreq>${u === '/' || u === '/calendar' ? 'daily' : 'weekly'}</changefreq><priority>${prio(u)}</priority></url>`).join('\n')}\n</urlset>`);
 });
 
 // ---------- Admin ----------
@@ -719,6 +837,9 @@ app.get('/admin', guard, (req, res) => {
   };
   const enquiries = db.prepare('SELECT * FROM enquiries ORDER BY id DESC LIMIT 20').all();
   const waByCtx = db.prepare('SELECT context, COUNT(*) c FROM wa_clicks GROUP BY context ORDER BY c DESC LIMIT 10').all();
+  const convToday = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
+  const conversions = db.prepare(`SELECT event, context, COUNT(*) c FROM conversion_events
+    WHERE day >= date(?, '-29 days') GROUP BY event, context ORDER BY c DESC LIMIT 20`).all(convToday);
   const todayIST = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
   const pvStats = days => db.prepare(`SELECT COUNT(*) views, COUNT(DISTINCT visitor_hash || day) visitors
     FROM pageviews WHERE day >= date(?, '-' || ? || ' days')`).get(todayIST, days - 1);
@@ -761,6 +882,10 @@ app.get('/admin', guard, (req, res) => {
     <h3 style="color:var(--navy);margin:30px 0 12px">WhatsApp clicks by placement</h3>
     <div class="table-wrap"><table><tr><th>Placement</th><th>Clicks</th></tr>
     ${waByCtx.map(r => `<tr><td>${esc(r.context)}</td><td>${r.c}</td></tr>`).join('') || '<tr><td colspan="2">No clicks yet</td></tr>'}</table></div>
+    <h3 style="color:var(--navy);margin:30px 0 12px">🎯 Conversions (last 30 days)</h3>
+    <div class="table-wrap"><table><tr><th>Event</th><th>Placement</th><th>Count</th></tr>
+    ${conversions.map(r => `<tr><td>${esc(r.event)}</td><td>${esc(r.context || '—')}</td><td>${r.c}</td></tr>`).join('') || '<tr><td colspan="3">No conversion events yet — counting starts with this update</td></tr>'}</table></div>
+    <p class="meta" style="margin-top:8px">Anonymous events only (WhatsApp/call clicks, enquiry submitted, predictor/finder use). No student details are stored in these counts. Google Analytics will show the same events once GA_MEASUREMENT_ID is set.</p>
     <h3 style="color:var(--navy);margin:30px 0 12px">Latest Enquiries</h3>
     <div class="table-wrap"><table><tr><th>Name</th><th>WhatsApp</th><th>Course</th><th>Exam</th><th>Rank</th><th>Query</th><th>When</th></tr>
     ${enquiries.map(e => `<tr><td>${esc(e.name)}</td><td><a href="https://wa.me/91${esc(String(e.whatsapp).replace(/\D/g,'').slice(-10))}" target="_blank">${esc(e.whatsapp)}</a></td>
@@ -784,8 +909,8 @@ const examForm = (e = {}) => `<div class="card"><form method="post" action="/adm
   <div class="grid c2">
     <div class="field"><label>Name *</label><input name="name" required value="${esc(e.name || '')}"></div>
     <div class="field"><label>Slug *</label><input name="slug" required value="${esc(e.slug || '')}" placeholder="e.g. wbjee"></div>
-    <div class="field"><label>Category</label><select name="category">${CATEGORIES.map(([n]) => `<option ${e.category===n?'selected':''}>${n}</option>`).join('')}</select></div>
-    <div class="field"><label>Status</label><select name="status">${['awaiting','announced','open','counselling','closed','result','expected'].map(s => `<option ${e.status===s?'selected':''}>${s}</option>`).join('')}</select></div>
+    <div class="field"><label>Category</label><select name="category" aria-label="Filter by category">${CATEGORIES.map(([n]) => `<option ${e.category===n?'selected':''}>${n}</option>`).join('')}</select></div>
+    <div class="field"><label>Status</label><select name="status" aria-label="Filter by status">${['awaiting','announced','open','counselling','closed','result','expected'].map(s => `<option ${e.status===s?'selected':''}>${s}</option>`).join('')}</select></div>
     <div class="field"><label>Conducting Authority</label><input name="authority" value="${esc(e.authority || '')}"></div>
     <div class="field"><label>Official Website</label><input name="official_website" value="${esc(e.official_website || '')}"></div>
     <div class="field"><label>Source URL (verification)</label><input name="source_url" value="${esc(e.source_url || '')}"></div>
@@ -875,7 +1000,7 @@ app.post('/admin/colleges/:id/delete', guard, (req, res) => {
 });
 
 app.use((req, res) => res.status(404).send(layout({ noindex: true, title: 'Page Not Found', desc: 'Not found',
-  body: '<section class="block"><div class="wrap"><h2>Page not found</h2><p><a href="/">Go to homepage →</a></p></div></section>' })));
+  body: '<section class="block"><div class="wrap"><h1 style="color:var(--navy)">Page not found</h1><p><a href="/">Go to homepage →</a></p></div></section>' })));
 
 if (require.main === module) app.listen(PORT, '0.0.0.0', () => console.log(`Admission Arena portal on http://localhost:${PORT}`));
 module.exports = app;

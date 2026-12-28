@@ -275,3 +275,30 @@ img{max-width:100%;height:auto}
   .cal-table th{font-size:.78rem;overflow-wrap:anywhere}
   .cal-table .badge{display:block;overflow-wrap:anywhere;word-break:break-word}
 }
+
+/* --- Checklist audit fixes 2026-12-28: contrast, focus, tap targets --- */
+.skip-link{position:absolute;left:-9999px;top:0;background:var(--navy);color:#fff;padding:12px 18px;z-index:200;border-radius:0 0 12px 0;font-weight:700}
+.skip-link:focus{left:0}
+a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,summary:focus-visible{outline:3px solid #2563eb;outline-offset:2px}
+/* White text on the old orange/green failed contrast; darker shades pass */
+.btn{background:#c2410c}
+.btn:hover{background:#9a3412}
+.btn.ghost{background:#fff}
+.btn.wa,.wa-topbtn,.wa-headerbtn,.wa-float{background:#15803d}
+.btn.wa:hover,.wa-topbtn:hover,.wa-headerbtn:hover{background:#166534}
+.kicker{color:#c2410c}
+.hero h1 .hl{color:#fdba74}
+.rank-big{color:#c2410c}
+.predictor-tabs a.on{background:#c2410c;border-color:#c2410c}
+footer.site a{padding:7px 0}
+.nav nav a{padding:6px 2px}
+.crumbs a{padding:4px 0;display:inline-block}
+.social-link{min-height:40px}
+.btn.small{padding:10px 15px}
+details.faq summary{padding:4px 0}
+input,select,textarea{color:var(--ink)}
+@media(max-width:580px){
+  .btn{padding:13px 20px}
+  .filters select,.filters input{min-height:48px}
+  .searchbar .btn{min-height:48px}
+}
