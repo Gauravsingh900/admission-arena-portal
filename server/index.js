@@ -30,6 +30,10 @@ app.use((req, res, next) => {
           && /(text\/|application\/(json|xml|javascript))/.test(type || 'text/html')) {
         const gz = zlib.gzipSync(body);
         if (gz.length < Buffer.byteLength(body)) {
+          // Express would type a Buffer body as application/octet-stream
+          // (browser downloads the page), so pin the real type first.
+          // HTML routes send a string without setting Content-Type.
+          res.setHeader('Content-Type', type || 'text/html; charset=utf-8');
           res.setHeader('Content-Encoding', 'gzip');
           res.setHeader('Vary', 'Accept-Encoding');
           res.removeHeader('Content-Length');
