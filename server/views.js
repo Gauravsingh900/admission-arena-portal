@@ -64,6 +64,7 @@ function layout({ title, desc, path = '/', body, schema = '', noindex = false })
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#0a1f44">
 <meta name="google-site-verification" content="tB8a-nLxkwwIsQ1CwKBG836CgRhJQh5qeDGIXL_ncW0" />
+<meta name="google-site-verification" content="VnMUAEmNZ_yowB-_SwlyJZdTLHpLEsxZv67U8CV32so" />
 ${gaTag}
 <title>${esc(title)} | Admission Arena</title>
 <meta name="description" content="${esc(desc)}">
