@@ -187,7 +187,21 @@ seedAll(false);
              v.application_fee||null, v.counselling||null, slug);
     }
   }
-  for (const u of verified.updates.filter(x => x.published === '2026-12-23' || x.published === '2026-12-24' || x.published === '2026-12-25' || x.published === '2026-12-26' || x.published === '2026-12-27' || x.published === '2026-12-28')) {
+  // 29 Dec 2026 verified corrections: BITSAT 2027 form live (official BITS
+  // First Degree page, posted 28 Dec), JEE Main Session 1 withdrawal closed
+  // / city slip 30 Dec, CMAT correction window 29-31 Dec (NTA notice 28 Dec).
+  for (const slug of ['bitsat','jee-main','cmat']) {
+    const v = verified.exams[slug];
+    if (v && v.last_verified === '2026-12-29') {
+      db.prepare(`UPDATE exams SET status=?, verification_status=?, dates=?, source_note=?, source_url=?, last_verified=?,
+        application_fee=COALESCE(?,application_fee), counselling=COALESCE(?,counselling)
+        WHERE slug=? AND (last_verified IS NULL OR last_verified <= '2026-12-29')`)
+        .run(v.status, v.verification_status, JSON.stringify(v.dates||[]), v.source_note, v.source_url, v.last_verified,
+             v.application_fee||null, v.counselling||null, slug);
+      console.log('29Dec sync', slug, db.prepare('SELECT last_verified, verification_status FROM exams WHERE slug=?').get(slug));
+    }
+  }
+  for (const u of verified.updates.filter(x => x.published === '2026-12-23' || x.published === '2026-12-24' || x.published === '2026-12-25' || x.published === '2026-12-26' || x.published === '2026-12-27' || x.published === '2026-12-28' || x.published === '2026-12-29')) {
     if (!db.prepare('SELECT 1 FROM updates WHERE title=?').get(u.title)) {
       db.prepare('INSERT INTO updates (title,body,exam_slug,kind,published) VALUES (?,?,?,?,?)')
         .run(u.title, u.body, u.exam_slug, u.kind, u.published);
