@@ -1,4 +1,4 @@
-// Verified current-cycle updates (checked 28 Dec 2026 against official
+// Verified current-cycle updates (checked 29 Dec 2026 against official
 // sources / reporting of official notices). Unconfirmed items stay AWAITING.
 module.exports = {
   exams: {
@@ -62,17 +62,27 @@ module.exports = {
       ],
     },
     'bitsat': {
-      status: 'announced', verification_status: 'Form Tentatively Live By 28 Dec 2026 — Not Yet Live',
-      last_verified: '2026-12-28',
+      status: 'open', verification_status: 'Applications Live — Apply by 23 Mar 2027 (Session 1 / Both)',
+      last_verified: '2026-12-29',
+      application_fee: 'Check the exact fee inside the BITSAT-2027 application form before paying — no 2027 fee amount was listed on the official public dates page when verified on 29 Dec 2026, and the linked brochure still referred to BITSAT-2026.',
       source_url: 'https://admissions.bits-pilani.ac.in',
-      source_note: 'BITS Pilani official admissions site admissions.bits-pilani.ac.in and its First Degree page (checked live 28 Dec 2026) still say: “Application form will be live by 28-DEC-2026 (tentative)”; the Apply/Login link was not yet active at the time of checking. This revises the earlier tentative 21 Dec, then 23 Dec openings. Dates are tentative and may change. Application last date, exam dates, fee and the BITSAT-2027 brochure are awaited — previous-cycle figures are not shown as confirmed.',
-      dates: [ { event:'Registration opens (tentative)', date:'By 28 Dec 2026 (tentative, official BITS notice)', month:'2026-12', type:'application' } ],
+      source_note: 'BITS Pilani official First Degree page on admissions.bits-pilani.ac.in (checked live 29 Dec 2026): “BITSAT-2027 application form is now live (posted on 28-DEC-2026)”. Apply for Session 1 or both sessions by 23 Mar 2027; Session 1 exam 20–22 Apr 2027; Session 2-only application 21 Apr–3 May 2027; Session 2 exam 27–29 May 2027; preference form 3 May–8 Jun 2027; Iteration-I admit/wait list 17 Jun 2027. BITS marks these dates tentative and subject to change — check only admissions.bits-pilani.ac.in.',
+      dates: [
+        { event:'Application form (Session 1 or both sessions)', date:'28 Dec 2026 – 23 Mar 2027', month:'2026-12', type:'application' },
+        { event:'Session 1 edit window', date:'29–30 Mar 2027', month:'2027-03', type:'application' },
+        { event:'Session 1 test city allotment', date:'8 Apr 2027', month:'2027-04', type:'admit-card' },
+        { event:'Session 1 examination (tentative)', date:'20–22 Apr 2027', month:'2027-04', type:'exam' },
+        { event:'Session 2-only application form', date:'21 Apr – 3 May 2027', month:'2027-04', type:'application' },
+        { event:'Session 2 examination (tentative)', date:'27–29 May 2027', month:'2027-05', type:'exam' },
+        { event:'Apply for admission (preference form with 12th marks)', date:'3 May – 8 Jun 2027', month:'2027-05', type:'counselling' },
+        { event:'Iteration-I admit list / waitlist (tentative)', date:'17 Jun 2027', month:'2027-06', type:'counselling' },
+      ],
     },
     'jee-main': {
-      status: 'announced', verification_status: 'Session 1 Withdrawal Open Till 28 Dec — City Slip 30 Dec',
-      last_verified: '2026-12-26',
+      status: 'announced', verification_status: 'Session 1 City Slip 30 Dec — Withdrawal Closed',
+      last_verified: '2026-12-29',
       source_url: 'https://jeemain.nta.nic.in',
-      source_note: 'NTA public notice dated 24 Dec 2026 (reported from jeemain.nta.nic.in, verified 26 Dec 2026): JEE (Main) 2027 Session 1 candidates who no longer wish to appear can withdraw candidature online on jeemain.nta.nic.in from 24 to 28 Dec 2026 (11:50 PM) and get 80% of the application fee refunded to the original payment account; correction/late fee is not refunded. Withdrawal is final and cannot be reversed — withdrawn candidates will not get a Session 1 admit card or be allowed to appear. Session 1 city intimation slip: 30 Dec 2026; admit card: 13 Jan 2027; exam: 20, 21, 22, 23, 24 and 28 Jan 2027, as per NTA Information Bulletin dated 24 Oct 2026.',
+      source_note: 'JEE (Main) 2027 Session 1 candidature withdrawal (NTA notice dated 24 Dec 2026, 80% application-fee refund) closed on 28 Dec 2026 at 11:50 PM; withdrawn candidates will not get a Session 1 admit card. Next step: Session 1 city intimation slip on 30 Dec 2026 on jeemain.nta.nic.in (login with application number and password; the slip shows your exam city for travel planning, it is not the admit card). Admit card: 13 Jan 2027; exam: 20, 21, 22, 23, 24 and 28 Jan 2027, as per NTA Information Bulletin dated 24 Oct 2026 (verified 29 Dec 2026).',
       dates: [
         { event:'Session 1 application form', date:'24 Oct – 22 Nov 2026', month:'2026-10', type:'application' },
         { event:'Session 1 candidature withdrawal (80% fee refund)', date:'24 – 28 Dec 2026, 11:50 PM', month:'2026-12', type:'application' },
@@ -98,11 +108,11 @@ module.exports = {
       ],
     },
     'cmat': {
-      status: 'open', verification_status: 'Late Window Open 25–28 Dec (₹500) — Correction 29–31 Dec',
-      last_verified: '2026-12-25',
-      application_fee: '₹2,500 (General male); ₹1,250 (female / SC / ST / PwD / third gender), plus applicable charges. Late window carries an additional ₹500.',
+      status: 'closed', verification_status: 'Correction Window Open 29–31 Dec — Applications Closed',
+      last_verified: '2026-12-29',
+      application_fee: '₹2,500 (General male); ₹1,250 (female / SC / ST / PwD / third gender), plus applicable charges. Late window carried an additional ₹500.',
       source_url: 'https://cmat.nta.nic.in',
-      source_note: 'NTA public notice dated 20 Dec 2026 extended CMAT 2027 applications: form till 23 Dec 2026 (11:50 PM), fee till 24 Dec 2026 (11:50 PM), late submission with ₹500 late fee 25–28 Dec 2026, correction 29–31 Dec 2026, on cmat.nta.nic.in. Regular form and fee deadlines have passed; the late window is now open (verified 25 Dec 2026). Exam 11 Feb 2027 as per the CMAT 2027 Information Bulletin (tentative schedule).',
+      source_note: 'CMAT 2027 applications are closed (regular form till 23 Dec 2026, late submission with ₹500 late fee 25–28 Dec 2026). NTA public notice dated 28 Dec 2026: one-time correction window 29–31 Dec 2026 up to 11:50 PM on cmat.nta.nic.in for already-registered candidates only — the form freezes after you submit corrections, so check everything first. Mobile number, email, address, emergency contact and photograph cannot be changed; only one of candidate/father/mother name can be changed. No correction after 31 Dec 2026. Exam 11 Feb 2027 (CBT) as per the CMAT 2027 Information Bulletin (verified 29 Dec 2026).',
       dates: [
         { event:'Application last date (extended)', date:'23 Dec 2026, 11:50 PM', month:'2026-12', type:'application' },
         { event:'Fee payment last date', date:'24 Dec 2026, 11:50 PM', month:'2026-12', type:'application' },
@@ -201,6 +211,9 @@ module.exports = {
     },
   },
   updates: [
+    { title:'BITSAT 2027 application form live — apply by 23 Mar 2027', body:'BITS Pilani has made the BITSAT 2027 application form live on admissions.bits-pilani.ac.in (posted 28 December 2026, verified 29 December). Apply for Session 1 or both sessions by 23 March 2027; Session 1 exam 20–22 April 2027, Session 2-only application 21 April–3 May 2027, Session 2 exam 27–29 May 2027. Dates are tentative as per BITS. Check the exact fee inside the form before paying.', exam_slug:'bitsat', kind:'Application Open', published:'2026-12-29' },
+    { title:'CMAT 2027 correction window open 29–31 Dec', body:'NTA notice dated 28 December 2026: CMAT 2027 registered candidates can correct permitted particulars from 29 to 31 December 2026 (11:50 PM) on cmat.nta.nic.in. It is a one-time window and the form freezes after submission. Mobile, email, address, emergency contact and photograph cannot be changed. Applications are closed; exam is on 11 February 2027.', exam_slug:'cmat', kind:'Correction Window', published:'2026-12-29' },
+    { title:'JEE Main 2027 Session 1 city slip tomorrow, 30 Dec', body:'JEE Main 2027 Session 1 withdrawal closed on 28 December 2026. The city intimation slip will be available on 30 December 2026 on jeemain.nta.nic.in — download it with your application number and password to plan travel. It shows only your exam city, not the centre address; the admit card comes on 13 January 2027.', exam_slug:'jee-main', kind:'Admit Card', published:'2026-12-29' },
     { title:'TNJEE 2027 applications open — Techno India University, Phase 1 Feb 2027', body:'Techno India University (Salt Lake Sector V, Kolkata) has opened TNJEE 2027 applications on tnjee.in: single common form, Phase 1 in February 2027, online/hybrid, UG/PG/Ph.D. programmes including B.Tech CSE pathways. The university states TNJEE performance is considered for up to 100% merit scholarship (not guaranteed). WBJEE/JEE Main rank holders need not appear, as per the university. See the TNJEE page for pattern, centres and official links.', exam_slug:'tnjee', kind:'Application Open', published:'2026-12-28' },
     { title:'CLAT 2027 PG counselling also on hold — 28 Dec deadline no longer applies', body:'Consortium of NLUs update dated 26 December 2026: CLAT PG 2027 (LL.M.) counselling registration is also kept on hold pending legal proceedings over the final answer key, like UG (on hold since 22 December). The 28 December, 10:00 PM deadline no longer applies to UG or PG. Revised counselling calendars will be notified on consortiumofnlus.ac.in.', exam_slug:'clat', kind:'Counselling', published:'2026-12-28' },
     { title:'My NTA Profile launched: one profile for JEE, NEET, CUET', body:'NTA public notice dated 24 December 2026: My NTA Profile is live on exams.nta.gov.in — create one reusable profile and use it while applying for NTA exams like JEE Main, NEET UG and CUET, with details pre-filled. Creating a profile is not an exam application; you must still fill each exam form separately and pay its fee. CUET UG 2027 notification is still awaited.', exam_slug:'cuet-ug', kind:'Notification', published:'2026-12-27' },
