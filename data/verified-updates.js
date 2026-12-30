@@ -1,4 +1,4 @@
-// Verified current-cycle updates (checked 29 Dec 2026 against official
+// Verified current-cycle updates (checked 30 Dec 2026 against official
 // sources / reporting of official notices). Unconfirmed items stay AWAITING.
 module.exports = {
   exams: {
@@ -79,10 +79,10 @@ module.exports = {
       ],
     },
     'jee-main': {
-      status: 'announced', verification_status: 'Session 1 City Slip 30 Dec — Withdrawal Closed',
-      last_verified: '2026-12-29',
+      status: 'announced', verification_status: 'Session 1 City Slip Due 30 Dec — Not Yet Live (Checked 30 Dec)',
+      last_verified: '2026-12-30',
       source_url: 'https://jeemain.nta.nic.in',
-      source_note: 'JEE (Main) 2027 Session 1 candidature withdrawal (NTA notice dated 24 Dec 2026, 80% application-fee refund) closed on 28 Dec 2026 at 11:50 PM; withdrawn candidates will not get a Session 1 admit card. Next step: Session 1 city intimation slip on 30 Dec 2026 on jeemain.nta.nic.in (login with application number and password; the slip shows your exam city for travel planning, it is not the admit card). Admit card: 13 Jan 2027; exam: 20, 21, 22, 23, 24 and 28 Jan 2027, as per NTA Information Bulletin dated 24 Oct 2026 (verified 29 Dec 2026).',
+      source_note: 'JEE (Main) 2027 Session 1 city intimation slip is scheduled for 30 Dec 2026 as per the NTA Information Bulletin dated 24 Oct 2026, but it was not yet live on jeemain.nta.nic.in when checked on 30 Dec 2026 around 12:27 PM IST — no city slip link or notice was on the homepage or public notices page. Keep checking jeemain.nta.nic.in; when live, download it with your application number and password. The slip shows your exam city for travel planning, it is not the admit card. Admit card: 13 Jan 2027; exam: 20, 21, 22, 23, 24 and 28 Jan 2027.',
       dates: [
         { event:'Session 1 application form', date:'24 Oct – 22 Nov 2026', month:'2026-10', type:'application' },
         { event:'Session 1 candidature withdrawal (80% fee refund)', date:'24 – 28 Dec 2026, 11:50 PM', month:'2026-12', type:'application' },
@@ -211,6 +211,7 @@ module.exports = {
     },
   },
   updates: [
+    { title:'JEE Main 2027 city slip due today, 30 Dec — not yet live', body:'The JEE Main 2027 Session 1 city intimation slip is scheduled for 30 December 2026 as per the NTA Information Bulletin, but it was not yet live on jeemain.nta.nic.in when checked around 12:27 PM IST on 30 December — no city slip link or notice was on the homepage. Keep checking the official site; when it appears, download it with your application number and password to plan travel. It shows only your exam city, not the centre address; the admit card comes on 13 January 2027.', exam_slug:'jee-main', kind:'Admit Card', published:'2026-12-30' },
     { title:'BITSAT 2027 application form live — apply by 23 Mar 2027', body:'BITS Pilani has made the BITSAT 2027 application form live on admissions.bits-pilani.ac.in (posted 28 December 2026, verified 29 December). Apply for Session 1 or both sessions by 23 March 2027; Session 1 exam 20–22 April 2027, Session 2-only application 21 April–3 May 2027, Session 2 exam 27–29 May 2027. Dates are tentative as per BITS. Check the exact fee inside the form before paying.', exam_slug:'bitsat', kind:'Application Open', published:'2026-12-29' },
     { title:'CMAT 2027 correction window open 29–31 Dec', body:'NTA notice dated 28 December 2026: CMAT 2027 registered candidates can correct permitted particulars from 29 to 31 December 2026 (11:50 PM) on cmat.nta.nic.in. It is a one-time window and the form freezes after submission. Mobile, email, address, emergency contact and photograph cannot be changed. Applications are closed; exam is on 11 February 2027.', exam_slug:'cmat', kind:'Correction Window', published:'2026-12-29' },
     { title:'JEE Main 2027 Session 1 city slip tomorrow, 30 Dec', body:'JEE Main 2027 Session 1 withdrawal closed on 28 December 2026. The city intimation slip will be available on 30 December 2026 on jeemain.nta.nic.in — download it with your application number and password to plan travel. It shows only your exam city, not the centre address; the admit card comes on 13 January 2027.', exam_slug:'jee-main', kind:'Admit Card', published:'2026-12-29' },
