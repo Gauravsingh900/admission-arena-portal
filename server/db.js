@@ -214,7 +214,20 @@ seedAll(false);
       console.log('30Dec sync', slug, db.prepare('SELECT last_verified, verification_status FROM exams WHERE slug=?').get(slug));
     }
   }
-  for (const u of verified.updates.filter(x => x.published === '2026-12-23' || x.published === '2026-12-24' || x.published === '2026-12-25' || x.published === '2026-12-26' || x.published === '2026-12-27' || x.published === '2026-12-28' || x.published === '2026-12-29' || x.published === '2026-12-30')) {
+  // 31 Dec 2026: JEE Main Session 1 city slip released 30 Dec (NTA notice
+  // 30 Dec, live late that night); CMAT correction window last day 31 Dec.
+  for (const slug of ['jee-main','cmat']) {
+    const v = verified.exams[slug];
+    if (v && v.last_verified === '2026-12-31') {
+      db.prepare(`UPDATE exams SET status=?, verification_status=?, dates=?, source_note=?, source_url=?, last_verified=?,
+        application_fee=COALESCE(?,application_fee), counselling=COALESCE(?,counselling)
+        WHERE slug=? AND (last_verified IS NULL OR last_verified <= '2026-12-31')`)
+        .run(v.status, v.verification_status, JSON.stringify(v.dates||[]), v.source_note, v.source_url, v.last_verified,
+             v.application_fee||null, v.counselling||null, slug);
+      console.log('31Dec sync', slug, db.prepare('SELECT last_verified, verification_status FROM exams WHERE slug=?').get(slug));
+    }
+  }
+  for (const u of verified.updates.filter(x => x.published === '2026-12-23' || x.published === '2026-12-24' || x.published === '2026-12-25' || x.published === '2026-12-26' || x.published === '2026-12-27' || x.published === '2026-12-28' || x.published === '2026-12-29' || x.published === '2026-12-30' || x.published === '2026-12-31')) {
     if (!db.prepare('SELECT 1 FROM updates WHERE title=?').get(u.title)) {
       db.prepare('INSERT INTO updates (title,body,exam_slug,kind,published) VALUES (?,?,?,?,?)')
         .run(u.title, u.body, u.exam_slug, u.kind, u.published);
